@@ -2,7 +2,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
-import { articles } from '../data/knowledge'
 import { useDashboardStore } from '../stores/dashboard'
 import { useAuthStore } from '../stores/auth'
 import { useWalletStore } from '../stores/wallet'
@@ -117,8 +116,6 @@ const copyAccount = () => {
 
 const go = (path) => router.push(path)
 
-const openArticle = (article) => router.push(`/app/knowledge/${article.id}`)
-
 const refreshWallet = async () => {
   if (walletStore.activeWallet) {
     await walletStore.fetchBalance(walletStore.activeWallet.currency)
@@ -192,7 +189,7 @@ onMounted(() => {
             <div class="flex items-center justify-between gap-2 relative z-20">
               <div
                 @click="copyAccount"
-                class="relative flex items-center min-w-0 gap-1.5 px-3 py-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-full cursor-pointer active:scale-95 transition-all group/copy"
+                class="relative flex items-center min-w-0 gap-1.5 cursor-pointer active:scale-95 transition-all group/copy"
               >
                 <!-- Skeleton while wallet loads and no account_number -->
                 <template v-if="dash.isLoadingWallet && !accountNumber">
@@ -214,14 +211,14 @@ onMounted(() => {
 
               <!-- Currency Dropdown -->
               <div class="relative shrink-0">
-                <div v-if="walletStore.isLoadingWallets" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-white/40 uppercase tracking-wider animate-pulse">
+                <div v-if="walletStore.isLoadingWallets" class="text-[10px] font-bold text-white/40 uppercase tracking-wider animate-pulse">
                   ...
                 </div>
                 <template v-else>
                   <button
                     type="button"
                     @click="showCurrencyMenu = !showCurrencyMenu"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-white transition-all active:scale-95"
+                    class="flex items-center gap-1 text-[11px] font-semibold text-white/90 hover:text-white transition-all active:scale-95"
                   >
                     <span>{{ selectedCurrency.flag }}</span>
                     <span>{{ selectedCurrency.code }}</span>
@@ -282,16 +279,16 @@ onMounted(() => {
               <!-- Savings Summary (Injected) -->
               <div
                 v-if="selectedCurrency.code === 'NGN' && savingsStore.overview?.total_balance > 0"
-                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 w-full px-3 py-2 rounded-2xl bg-white/5 border border-white/10 group cursor-pointer"
+                class="flex flex-nowrap items-center justify-between gap-2 w-full overflow-hidden group cursor-pointer"
                 @click="go('/app/savings')"
               >
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-[9px] font-bold uppercase tracking-wider text-white/50 group-hover:text-primary transition-colors">Savings:</span>
-                  <span class="text-[11px] font-semibold text-white tabular-nums truncate" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalSavings }}</span>
+                <div class="flex items-center gap-1 min-w-0 whitespace-nowrap">
+                  <span class="text-[9px] font-bold uppercase tracking-tight text-white/50 group-hover:text-primary transition-colors">Savings:</span>
+                  <span class="text-[10px] font-semibold text-white tabular-nums truncate" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalSavings }}</span>
                 </div>
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-[9px] font-bold uppercase tracking-wider text-white/50 group-hover:text-primary transition-colors">Interest:</span>
-                  <span class="text-[11px] font-semibold text-emerald-400 tabular-nums truncate" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalInterest }}</span>
+                <div class="flex items-center gap-1 min-w-0 whitespace-nowrap shrink-0">
+                  <span class="text-[9px] font-bold uppercase tracking-tight text-white/50 group-hover:text-primary transition-colors">Interest:</span>
+                  <span class="text-[10px] font-semibold text-emerald-400 tabular-nums" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalInterest }}</span>
                   <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-white/30 shrink-0 group-hover:text-primary transition-all group-hover:translate-x-0.5"><path d="m9 18 6-6-6-6"/></svg>
                 </div>
               </div>
@@ -330,48 +327,48 @@ onMounted(() => {
       </div>
 
       <!-- Transfer Methods -->
-      <div class="space-y-2">
+      <div class="space-y-3">
         <div class="flex items-center justify-between px-2">
           <h3 class="text-[10px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tighter">Transfers</h3>
         </div>
-        <div class="grid grid-cols-3 gap-4">
-          <button @click="go('/app/transfer/blocpoint')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-primary/10 text-primary w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <div class="grid grid-cols-3 gap-2 px-1">
+          <button @click="go('/app/transfer/blocpoint')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
+            <div class="text-primary flex items-center justify-center transition-transform group-hover:scale-110">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
-            <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">To Blocpoint</span>
+            <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">To Blocpoint</span>
           </button>
 
-          <button @click="go('/app/transfer/bank')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-indigo-500/10 text-indigo-500 w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M3 10h18 M5 6l7-3 7 3 M4 10v11 M11 10v11 M15 10v11 M20 10v11"/></svg>
+          <button @click="go('/app/transfer/bank')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
+            <div class="text-indigo-500 flex items-center justify-center transition-transform group-hover:scale-110">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M3 10h18 M5 6l7-3 7 3 M4 10v11 M11 10v11 M15 10v11 M20 10v11"/></svg>
             </div>
-            <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">To Bank</span>
+            <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">To Bank</span>
           </button>
 
-          <button @click="go('/app/remit')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-emerald-500/10 text-emerald-500 w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+          <button @click="go('/app/remit')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
+            <div class="text-emerald-500 flex items-center justify-center transition-transform group-hover:scale-110">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
             </div>
-            <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">Remit</span>
+            <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">Remit</span>
           </button>
         </div>
       </div>
 
       <!-- Utility Services -->
-      <div class="space-y-2">
+      <div class="space-y-3">
         <div class="flex items-center justify-between px-2">
           <h3 class="text-[10px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tighter">Utilities</h3>
         </div>
-        <div class="flex overflow-x-auto gap-5 scrollbar-hide snap-x pb-4 px-2">
+        <div class="flex overflow-x-auto gap-6 scrollbar-hide snap-x pb-2 px-2">
           <button
             v-for="service in services"
             :key="service.name"
             @click="go(service.path)"
-            class="min-w-[72px] flex flex-col items-center gap-2.5 transition-all active:scale-90 snap-start"
+            class="flex flex-col items-center gap-2 transition-all active:scale-90 snap-start shrink-0"
           >
-            <div :class="[service.color, 'w-16 h-16 rounded-[1.75rem] flex items-center justify-center bg-white dark:bg-slate-900 flex-shrink-0']">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <div :class="[service.color.split(' ').find(c => c.startsWith('text-')) || 'text-primary', 'flex items-center justify-center']">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <!-- Assets (Gem) -->
                 <path v-if="service.name === 'Assets'" d="M6 3h12l4 6-10 12L2 9z M11 3 8 9l3 12 M13 3 16 9l-3 12 M2 9h20" />
                 <!-- Airtime (Zap) -->
@@ -388,7 +385,7 @@ onMounted(() => {
                 <path v-if="service.name === 'SoftPOS'" d="M2 4a15 15 0 0 1 15 15 M2 9a10 10 0 0 1 10 10 M2 14a5 5 0 0 1 5 5 M16 4h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4 M15 2v16" />
               </svg>
             </div>
-            <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 text-center tracking-tight leading-tight">{{ service.name }}</span>
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center whitespace-nowrap">{{ service.name }}</span>
           </button>
         </div>
       </div>
@@ -476,36 +473,6 @@ onMounted(() => {
             class="px-5 py-2.5 bg-primary text-white text-[10px] font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-primary/30 active:scale-95 transition-all"
           >
             Invite Now
-          </div>
-        </div>
-      </div>
-
-      <!-- Knowledge Base -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between px-2">
-          <h3 class="text-[10px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tighter">Knowledge Base</h3>
-          <button @click="go('/app/help-center')" class="text-[10px] font-semibold text-primary uppercase tracking-wider">Explore</button>
-        </div>
-        <div class="flex overflow-x-auto gap-4 scrollbar-hide snap-x pb-4">
-          <div
-            v-for="article in articles"
-            :key="article.id"
-            @click="openArticle(article)"
-            class="min-w-[75%] snap-center aspect-[4/3] rounded-[2.5rem] bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 relative overflow-hidden group cursor-pointer active:scale-95 transition-all"
-          >
-            <img :src="article.image" class="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-110 transition-transform duration-700" />
-            <div class="absolute inset-0 bg-gradient-to-t from-white dark:from-slate-900 via-transparent to-transparent"></div>
-
-            <div class="absolute inset-0 p-6 flex flex-col justify-between z-10">
-              <div class="w-10 h-10 rounded-xl bg-primary/20 backdrop-blur-md flex items-center justify-center text-xl shadow-lg border border-white/10">
-                {{ article.icon }}
-              </div>
-              <div class="space-y-1">
-                <span class="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{{ article.category }}</span>
-                <h4 class="text-sm font-black text-slate-800 dark:text-white tracking-tight leading-tight">{{ article.title }}</h4>
-                <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400 line-clamp-2">{{ article.excerpt }}</p>
-              </div>
-            </div>
           </div>
         </div>
       </div>

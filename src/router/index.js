@@ -46,7 +46,6 @@ const routes = [
   { path: '/app/cards', component: () => import('../views/app/Cards.vue'), meta: { requiresAuth: true } },
   { path: '/app/remit', component: () => import('../views/app/Remit.vue'), meta: { requiresAuth: true } },
   { path: '/app/cards/apply', component: () => import('../views/app/CardApply.vue'), meta: { requiresAuth: true } },
-  { path: '/app/knowledge/:id', component: () => import('../views/app/KnowledgeArticle.vue'), meta: { requiresAuth: true } },
   { path: '/app/notifications/:id', component: () => import('../views/app/NotificationDetail.vue'), meta: { requiresAuth: true } },
 
   // Savings
