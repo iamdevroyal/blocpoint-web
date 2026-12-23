@@ -311,21 +311,21 @@ onMounted(() => {
         </div>
         <div class="grid grid-cols-3 gap-4">
           <button @click="go('/app/transfer/blocpoint')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-primary/10 text-primary w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm border border-black/5 dark:border-white/5 transition-transform group-hover:scale-110">
+            <div class="bg-primary/10 text-primary w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">To Blocpoint</span>
           </button>
 
           <button @click="go('/app/transfer/bank')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-indigo-500/10 text-indigo-500 w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm border border-black/5 dark:border-white/5 transition-transform group-hover:scale-110">
+            <div class="bg-indigo-500/10 text-indigo-500 w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M3 10h18 M5 6l7-3 7 3 M4 10v11 M11 10v11 M15 10v11 M20 10v11"/></svg>
             </div>
             <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">To Bank</span>
           </button>
 
           <button @click="go('/app/remit')" class="flex flex-col items-center gap-3 p-4 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-3xl transition-all active:scale-95 group">
-            <div class="bg-emerald-500/10 text-emerald-500 w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm border border-black/5 dark:border-white/5 transition-transform group-hover:scale-110">
+            <div class="bg-emerald-500/10 text-emerald-500 w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
             </div>
             <span class="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight capitalize tracking-tight">Remit</span>
@@ -345,7 +345,7 @@ onMounted(() => {
             @click="go(service.path)"
             class="min-w-[72px] flex flex-col items-center gap-2.5 transition-all active:scale-90 snap-start"
           >
-            <div :class="[service.color, 'w-16 h-16 rounded-[1.75rem] flex items-center justify-center shadow-sm border border-black/5 dark:border-white/5 bg-white dark:bg-slate-900 flex-shrink-0']">
+            <div :class="[service.color, 'w-16 h-16 rounded-[1.75rem] flex items-center justify-center bg-white dark:bg-slate-900 flex-shrink-0']">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <!-- Assets (Gem) -->
                 <path v-if="service.name === 'Assets'" d="M6 3h12l4 6-10 12L2 9z M11 3 8 9l3 12 M13 3 16 9l-3 12 M2 9h20" />
