@@ -43,11 +43,8 @@ const tierLabel = computed(() =>
   auth.user?.tier?.level != null ? `Level ${auth.user.tier.level}` : 'Level —'
 )
 
-/** Avatar URL via ui-avatars from the agent's name */
-const avatarUrl = computed(() => {
-  const name = encodeURIComponent(displayName.value)
-  return `https://ui-avatars.com/api/?name=${name}&background=6366f1&color=fff&size=80`
-})
+/** Dummy local avatar for offline-ready PWA */
+const avatarUrl = computed(() => '/avatar-placeholder.svg')
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 
@@ -323,7 +320,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
           </template>
         </span>
-        <span class="text-[9px] font-extrabold tracking-tight uppercase">{{ item.name }}</span>
+        <span class="text-[10px] font-semibold tracking-tight capitalize">{{ item.name }}</span>
       </button>
     </nav>
   </div>

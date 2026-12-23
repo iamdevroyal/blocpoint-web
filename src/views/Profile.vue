@@ -194,8 +194,8 @@ const copyAccountNumber = async (num) => {
         <!-- Profile Header -->
         <div class="flex flex-col items-center gap-5 py-6 relative">
           <!-- Avatar -->
-          <div class="w-32 h-32 rounded-[2.5rem] border-4 border-primary/20 bg-primary/10 flex items-center justify-center shadow-2xl relative">
-            <span class="text-4xl font-black text-primary">{{ initials }}</span>
+          <div class="w-28 h-28 rounded-full border-4 border-primary/25 bg-slate-900 overflow-hidden shadow-2xl relative">
+            <img src="/avatar-placeholder.svg" :alt="displayName" class="w-full h-full object-cover" />
           </div>
 
           <div class="text-center space-y-2">

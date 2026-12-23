@@ -460,20 +460,29 @@ onMounted(() => {
       <!-- Refer & Earn -->
       <div
         @click="go('/app/refer')"
-        class="p-5 bg-gradient-to-br from-primary/10 to-indigo-500/10 border border-primary/20 rounded-[2.5rem] relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer"
+        class="p-5 bg-slate-900 border border-white/10 rounded-[2rem] relative overflow-hidden group active:scale-[0.98] transition-all cursor-pointer shadow-xl"
       >
-        <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-primary/20 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-700"></div>
-        <div class="relative z-10 flex items-center justify-between">
-          <div class="space-y-1">
-            <h3 class="text-xs font-bold text-primary uppercase tracking-[0.2em]">Refer & Earn</h3>
-            <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Invite friends and get <span class="text-primary font-bold">₦500</span></p>
+        <div class="absolute -right-10 -top-10 w-36 h-36 bg-primary/20 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none"></div>
+        <div class="relative z-10 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center text-xl shrink-0">
+              🎁
+            </div>
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-bold text-white tracking-tight">Refer &amp; Earn</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[9px] font-bold">₦500</span>
+              </div>
+              <p class="text-[11px] font-medium text-slate-400 truncate">Invite friends &amp; earn instant rewards</p>
+            </div>
           </div>
-          <div
+          <button
+            type="button"
             @click.stop="go('/app/refer')"
-            class="px-5 py-2.5 bg-primary text-white text-[10px] font-bold uppercase tracking-widest rounded-xl shadow-lg shadow-primary/30 active:scale-95 transition-all"
+            class="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-[11px] font-semibold rounded-xl shadow-lg shadow-primary/25 active:scale-95 transition-all shrink-0 whitespace-nowrap"
           >
-            Invite Now
-          </div>
+            Invite
+          </button>
         </div>
       </div>
 
