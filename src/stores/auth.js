@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
 import { getDeviceId, getDeviceInfo, clearDeviceId } from '../utils/device'
-import { USE_MOCK_API, mockAuthService } from '../services/mockAuth'
+import { USE_MOCK_AUTH, mockAuthService } from '../services/mockAuth'
 
 const USER_KEY = 'bp_user'
 
@@ -118,7 +118,7 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async requestOtp(phone) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 return await mockAuthService.requestOtp(phone, 'register')
             }
             const { data } = await apiClient.post('/auth/request-otp', {
@@ -138,7 +138,7 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async verifyOtp(phone, code) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.verifyOtp(phone, code, 'register')
                 this.otpToken = res.otp_token ?? null
                 return res
@@ -173,7 +173,7 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async register({ phone, otp, firstName, lastName, pin, pinConfirm, referralCode }) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.register({
                     phone,
                     firstName,
@@ -228,7 +228,7 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async login({ phone, pin }) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.login({
                     phone,
                     pin,
@@ -257,7 +257,7 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async quickLogin(pin) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.quickLogin({
                     deviceId: getDeviceId(),
                     pin,
@@ -277,7 +277,7 @@ export const useAuthStore = defineStore('auth', {
         // ─── Forgot PIN (unauthenticated reset) ──────────────────────────────
 
         async requestForgotPinOtp(phone) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 return await mockAuthService.requestForgotPinOtp(phone)
             }
             const { data } = await apiClient.post('/auth/forgot-pin', { phone })
@@ -285,7 +285,7 @@ export const useAuthStore = defineStore('auth', {
         },
 
         async verifyForgotPinOtp(phone, code) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.verifyOtp(phone, code, 'reset_pin')
                 this.otpToken = res.otp_token ?? null
                 return res
@@ -301,7 +301,7 @@ export const useAuthStore = defineStore('auth', {
         },
 
         async resetPin(phone, newPin) {
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const res = await mockAuthService.resetPin({ phone, newPin })
                 this.otpToken = null
                 return res
@@ -352,7 +352,7 @@ export const useAuthStore = defineStore('auth', {
          */
         async logout() {
             try {
-                if (!USE_MOCK_API) {
+                if (!USE_MOCK_AUTH) {
                     await apiClient.post('/auth/logout')
                 }
             } catch {
@@ -368,7 +368,7 @@ export const useAuthStore = defineStore('auth', {
             // No token — nothing to fetch
             if (!this.token) return
 
-            if (USE_MOCK_API) {
+            if (USE_MOCK_AUTH) {
                 const user = await mockAuthService.me()
                 if (user) {
                     this.user = user

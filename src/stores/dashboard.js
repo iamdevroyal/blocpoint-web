@@ -13,7 +13,7 @@
 
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
-import { USE_MOCK_API } from '../services/mockAuth'
+import { USE_MOCK_WALLET } from '../services/mockAuth'
 import { mockWalletService } from '../services/mockWallet'
 
 export const useDashboardStore = defineStore('dashboard', {
@@ -96,7 +96,7 @@ export const useDashboardStore = defineStore('dashboard', {
             this.isLoadingWallet = true
             this.walletError = null
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     this.wallet = await mockWalletService.getBalance('NGN')
                     return
                 }
@@ -119,7 +119,7 @@ export const useDashboardStore = defineStore('dashboard', {
         async fetchTransactions() {
             this.isLoadingTxns = true
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     const res = await mockWalletService.getTransactions({ per_page: 5 })
                     this.transactions = res.data
                     return
@@ -145,7 +145,7 @@ export const useDashboardStore = defineStore('dashboard', {
         async fetchNotifications() {
             this.isLoadingNotifs = true
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     this.notifications = await mockWalletService.getNotifications()
                     return
                 }
@@ -169,7 +169,7 @@ export const useDashboardStore = defineStore('dashboard', {
          */
         async markNotificationRead(id) {
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     await mockWalletService.markNotificationRead(id)
                 } else {
                     await apiClient.patch(`/notifications/${id}/read`)

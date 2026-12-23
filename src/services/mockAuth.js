@@ -8,6 +8,8 @@
  */
 
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false'
+export const USE_MOCK_AUTH = USE_MOCK_API && import.meta.env.VITE_AUTH_LIVE !== 'true'
+export const USE_MOCK_WALLET = USE_MOCK_API && import.meta.env.VITE_WALLET_LIVE !== 'true'
 
 const ACCOUNTS_KEY = 'bp_mock_accounts_v1'
 const OTP_KEY = 'bp_mock_otp_v1'

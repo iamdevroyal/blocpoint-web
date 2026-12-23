@@ -80,7 +80,7 @@ apiClient.interceptors.response.use(
       !originalRequest._retry &&
       !isRefreshRequest &&
       hasToken &&
-      import.meta.env.VITE_USE_MOCK_API === 'false'
+      (import.meta.env.VITE_USE_MOCK_API === 'false' || import.meta.env.VITE_AUTH_LIVE === 'true')
     ) {
       originalRequest._retry = true
 

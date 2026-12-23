@@ -77,7 +77,7 @@ export const useSettingsStore = defineStore('settings', {
                 if (USE_MOCK_API) {
                     s = await mockProfileSettingsService.getSettings()
                 } else {
-                    const { data } = await apiClient.get('/agents/settings')
+                    const { data } = await apiClient.get('/user/settings')
                     s = data.data
                 }
                 this.notifications = s.notifications
@@ -128,7 +128,7 @@ export const useSettingsStore = defineStore('settings', {
                         pos_pin_configured: this.pos_pin_configured,
                     })
                 } else {
-                    await apiClient.put('/agents/settings/notifications', prefs)
+                    await apiClient.put('/user/settings/notifications', prefs)
                 }
                 this._loadedAt = Date.now() // Reset TTL — data is now fresh from our own write
             } catch (err) {
@@ -162,7 +162,7 @@ export const useSettingsStore = defineStore('settings', {
                         pos_pin_configured: this.pos_pin_configured,
                     })
                 } else {
-                    await apiClient.put('/agents/settings/security', prefs)
+                    await apiClient.put('/user/settings/security', prefs)
                 }
                 this._loadedAt = Date.now()
             } catch (err) {
@@ -195,7 +195,7 @@ export const useSettingsStore = defineStore('settings', {
                         pos_pin_configured: this.pos_pin_configured,
                     })
                 } else {
-                    await apiClient.put('/agents/settings/tax', payload)
+                    await apiClient.put('/user/settings/tax', payload)
                     this.tax = {
                         tin: payload.tax_tin ?? this.tax.tin,
                         auto_remittance: payload.tax_auto_remittance ?? this.tax.auto_remittance,
@@ -232,7 +232,7 @@ export const useSettingsStore = defineStore('settings', {
                         pos_pin_configured: true,
                     })
                 } else {
-                    await apiClient.post('/agents/settings/pos-pin/reset', payload)
+                    await apiClient.post('/user/settings/pos-pin/reset', payload)
                     this.pos_pin_configured = true
                 }
                 return { success: true }

@@ -14,7 +14,7 @@
 
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
-import { USE_MOCK_API } from '../services/mockAuth'
+import { USE_MOCK_WALLET } from '../services/mockAuth'
 import { mockWalletService } from '../services/mockWallet'
 
 // ─── Currency metadata (UI-only, backend returns code only) ────────────────
@@ -162,7 +162,7 @@ export const useWalletStore = defineStore('wallet', {
             this.walletsError = null
             try {
                 let raw
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     raw = await mockWalletService.getWallets()
                 } else {
                     const { data } = await apiClient.get('/wallets')
@@ -227,7 +227,7 @@ export const useWalletStore = defineStore('wallet', {
             this.balanceError = null
             try {
                 let balance
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     balance = await mockWalletService.getBalance(currency)
                 } else {
                     const { data } = await apiClient.get(`/wallets/${currency}/balance`)
@@ -281,7 +281,7 @@ export const useWalletStore = defineStore('wallet', {
             this.walletTransactions[key].loading = true
             try {
                 let result
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     result = await mockWalletService.getTransactions({ wallet_currency: key, per_page: 15, page })
                 } else {
                     const { data } = await apiClient.get('/transactions', {
@@ -309,7 +309,7 @@ export const useWalletStore = defineStore('wallet', {
          */
         async fetchAvailableCurrencies() {
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     this.availableCurrencies = await mockWalletService.getAvailableCurrencies()
                     return
                 }
@@ -332,7 +332,7 @@ export const useWalletStore = defineStore('wallet', {
             this.createError = null
             try {
                 let wallet
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     wallet = await mockWalletService.createWallet(currency)
                 } else {
                     const { data } = await apiClient.post('/wallets', { currency })
@@ -362,7 +362,7 @@ export const useWalletStore = defineStore('wallet', {
         async resolveTag(tag) {
             this.isResolvingTag = true
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     const recipient = await mockWalletService.resolveTag(tag)
                     return { recipient }
                 }
@@ -384,7 +384,7 @@ export const useWalletStore = defineStore('wallet', {
         async sendP2P(payload) {
             try {
                 let transaction
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     transaction = await mockWalletService.sendP2P(payload)
                 } else {
                     const { data } = await apiClient.post('/transfers/internal', payload)
@@ -408,7 +408,7 @@ export const useWalletStore = defineStore('wallet', {
          */
         async getConversionQuote(from, to, amount) {
             try {
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     const quote = await mockWalletService.getConversionQuote(from, to, amount)
                     return { quote }
                 }
@@ -431,7 +431,7 @@ export const useWalletStore = defineStore('wallet', {
         async executeConversion(payload) {
             try {
                 let conversion
-                if (USE_MOCK_API) {
+                if (USE_MOCK_WALLET) {
                     conversion = await mockWalletService.executeConversion(payload)
                 } else {
                     const { data } = await apiClient.post('/conversions', payload)
