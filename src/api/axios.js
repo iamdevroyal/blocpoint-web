@@ -79,7 +79,8 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       !originalRequest._retry &&
       !isRefreshRequest &&
-      hasToken
+      hasToken &&
+      import.meta.env.VITE_USE_MOCK_API === 'false'
     ) {
       originalRequest._retry = true
 

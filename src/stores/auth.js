@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
 import { getDeviceId, getDeviceInfo, clearDeviceId } from '../utils/device'
+import { USE_MOCK_API, mockAuthService } from '../services/mockAuth'
 
 const USER_KEY = 'bp_user'
 
@@ -117,6 +118,9 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async requestOtp(phone) {
+            if (USE_MOCK_API) {
+                return await mockAuthService.requestOtp(phone, 'register')
+            }
             const { data } = await apiClient.post('/auth/request-otp', {
                 phone,
                 purpose: 'register',
@@ -134,6 +138,11 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async verifyOtp(phone, code) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.verifyOtp(phone, code, 'register')
+                this.otpToken = res.otp_token ?? null
+                return res
+            }
             const { data } = await apiClient.post('/auth/verify-otp', {
                 phone,
                 code,
@@ -164,6 +173,21 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async register({ phone, otp, firstName, lastName, pin, pinConfirm, referralCode }) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.register({
+                    phone,
+                    firstName,
+                    lastName,
+                    pin,
+                    pinConfirm,
+                    referralCode,
+                    deviceId: getDeviceId(),
+                })
+                await this._persistSession(res.token, res.expires_at, res.user, pin)
+                this.otpToken = null
+                return
+            }
+
             const payload = {
                 phone,
                 pin,
@@ -187,7 +211,7 @@ export const useAuthStore = defineStore('auth', {
             }
 
             const { data } = await apiClient.post('/auth/register', payload)
-            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent, pin)
+            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent ?? data.data.user, pin)
             this.otpToken = null  // clear transient state
         },
 
@@ -204,13 +228,23 @@ export const useAuthStore = defineStore('auth', {
          * @throws {import('axios').AxiosError}
          */
         async login({ phone, pin }) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.login({
+                    phone,
+                    pin,
+                    deviceId: getDeviceId(),
+                })
+                await this._persistSession(res.token, res.expires_at, res.user, pin)
+                return
+            }
+
             const { data } = await apiClient.post('/auth/login', {
                 phone,
                 pin,
                 device_id: getDeviceId(),
                 device_info: getDeviceInfo(),
             })
-            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent, pin)
+            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent ?? data.data.user, pin)
         },
 
         // ─── Quick Login ──────────────────────────────────────────────────────
@@ -218,49 +252,44 @@ export const useAuthStore = defineStore('auth', {
         /**
          * PIN-only login for returning users on a bound device.
          *
-         * The backend looks up the agent via the stored device_id so no phone
-         * is needed. Used after session expiry or as the biometric fallback.
-         *
-         * If the backend returns 422 "Device not recognized" (e.g. after app
-         * reinstall), the caller should catch it, clear the device_id and fall
-         * back to the full login form.
-         *
          * @param {string} pin  4-digit PIN
          * @returns {Promise<void>}
          * @throws {import('axios').AxiosError}
          */
         async quickLogin(pin) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.quickLogin({
+                    deviceId: getDeviceId(),
+                    pin,
+                })
+                await this._persistSession(res.token, res.expires_at, res.user, pin)
+                return
+            }
+
             const payload = {
                 device_id: getDeviceId(),
                 pin,
             }
-            console.log('[AuthStore] quickLogin Payload:', payload)
             const { data } = await apiClient.post('/auth/quick-login', payload)
-            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent, pin)
+            await this._persistSession(data.data.token, data.data.expires_at, data.data.agent ?? data.data.user, pin)
         },
 
         // ─── Forgot PIN (unauthenticated reset) ──────────────────────────────
 
-        /**
-         * Step 1 — Send an OTP to the phone for PIN reset.
-         * Uses purpose='reset_pin' so the cache key is isolated from registration OTPs.
-         *
-         * @param {string} phone  Registered phone number
-         * @returns {Promise<object>}
-         */
         async requestForgotPinOtp(phone) {
+            if (USE_MOCK_API) {
+                return await mockAuthService.requestForgotPinOtp(phone)
+            }
             const { data } = await apiClient.post('/auth/forgot-pin', { phone })
             return data.data
         },
 
-        /**
-         * Step 2 — Verify the OTP and store the returned otp_token for step 3.
-         *
-         * @param {string} phone  Registered phone number
-         * @param {string} code   6-digit OTP
-         * @returns {Promise<object>}
-         */
         async verifyForgotPinOtp(phone, code) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.verifyOtp(phone, code, 'reset_pin')
+                this.otpToken = res.otp_token ?? null
+                return res
+            }
             const { data } = await apiClient.post('/auth/verify-otp', {
                 phone,
                 code,
@@ -271,15 +300,12 @@ export const useAuthStore = defineStore('auth', {
             return data.data
         },
 
-        /**
-         * Step 3 — Set the new PIN using the otp_token from step 2.
-         * Clears the transient token after use.
-         *
-         * @param {string} phone    Registered phone number
-         * @param {string} newPin   4-digit PIN
-         * @returns {Promise<object>}
-         */
         async resetPin(phone, newPin) {
+            if (USE_MOCK_API) {
+                const res = await mockAuthService.resetPin({ phone, newPin })
+                this.otpToken = null
+                return res
+            }
             const { data } = await apiClient.post('/auth/reset-pin', {
                 phone,
                 otp_token: this.otpToken,
@@ -326,7 +352,9 @@ export const useAuthStore = defineStore('auth', {
          */
         async logout() {
             try {
-                await apiClient.post('/auth/logout')
+                if (!USE_MOCK_API) {
+                    await apiClient.post('/auth/logout')
+                }
             } catch {
                 // Swallow errors — token may already be expired. Always clear locally.
             } finally {
@@ -336,28 +364,25 @@ export const useAuthStore = defineStore('auth', {
 
         // ─── Restore Session ──────────────────────────────────────────────────
 
-        /**
-         * Fetch the current agent's profile from the server.
-         *
-         * Called on page load / app boot to re-hydrate the user object from
-         * the backend instead of blindly trusting stale localStorage data.
-         *
-         * - If a valid token exists: calls GET /auth/me and updates localStorage.
-         * - If the call fails (token expired, network error): falls back to the
-         *   locally cached user without throwing, so the app still boots.
-         *
-         * @returns {Promise<void>}
-         */
         async fetchUser() {
             // No token — nothing to fetch
             if (!this.token) return
 
+            if (USE_MOCK_API) {
+                const user = await mockAuthService.me()
+                if (user) {
+                    this.user = user
+                    localStorage.setItem(USER_KEY, JSON.stringify(user))
+                }
+                return
+            }
+
             try {
                 const { data } = await apiClient.get('/auth/me')
-                const agent = data.data?.agent ?? data.data
-                if (agent) {
-                    this.user = agent
-                    localStorage.setItem(USER_KEY, JSON.stringify(agent))
+                const user = data.data?.user ?? data.data?.agent ?? data.data
+                if (user) {
+                    this.user = user
+                    localStorage.setItem(USER_KEY, JSON.stringify(user))
                 }
             } catch {
                 // Graceful fallback: use whatever is in localStorage

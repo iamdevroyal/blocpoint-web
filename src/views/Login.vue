@@ -108,8 +108,8 @@ function extractErrors(err) {
   }
 
   if (err.message === 'Network Error') {
-      const targetUrl = apiClient.defaults.baseURL || 'UNSET'
-      return { general: `Unable to connect (Target: ${targetUrl}). Please check your internet connection or if the live server is blocked.` }
+      const targetUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8787/api/v1'
+      return { general: `Unable to connect (Target: ${targetUrl}). Please check your internet connection or try again.` }
   }
 
 

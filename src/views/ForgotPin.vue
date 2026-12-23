@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '../stores/ui'
 import { useAuthStore } from '../stores/auth'
+import { normalizePhone } from '../utils/phone'
 
 const router    = useRouter()
 const uiStore   = useUIStore()
@@ -36,14 +37,15 @@ const handleNext = async () => {
   isLoading.value = true
 
   try {
+    const normalizedPhone = normalizePhone(form.value.phone)
     if (step.value === 1) {
       // Step 1: send OTP for PIN reset
-      await authStore.requestForgotPinOtp(form.value.phone)
+      await authStore.requestForgotPinOtp(normalizedPhone)
       step.value = 2
 
     } else if (step.value === 2) {
       // Step 2: verify OTP code — store otp_token in authStore.otpToken
-      await authStore.verifyForgotPinOtp(form.value.phone, form.value.otp)
+      await authStore.verifyForgotPinOtp(normalizedPhone, form.value.otp)
       step.value = 3
 
     } else {
@@ -52,7 +54,7 @@ const handleNext = async () => {
         error.value = 'PINs do not match. Please re-enter.'
         return
       }
-      await authStore.resetPin(form.value.phone, form.value.newPin)
+      await authStore.resetPin(normalizedPhone, form.value.newPin)
       // Success — redirect to login with a query param so Login.vue can show a toast
       router.push({ path: '/auth/login', query: { reset: '1' } })
     }
