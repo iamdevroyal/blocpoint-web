@@ -5,6 +5,8 @@ import AppShell from '../components/layout/AppShell.vue'
 import SearchablePicker from '../components/ui/SearchablePicker.vue'
 import { useAuthStore } from '../stores/auth'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockProfileSettingsService } from '../services/mockModules'
 import { getStates, getLgasByState } from 'nigerian-states-lgas-cities-towns'
 
 const router    = useRouter()
@@ -48,6 +50,10 @@ const loadProfile = async () => {
   isLoading.value = true
   loadError.value = null
   try {
+    if (USE_MOCK_API) {
+      agent.value = await mockProfileSettingsService.getProfile()
+      return
+    }
     const { data } = await apiClient.get('/agents/me')
     agent.value = data.data
   } catch (err) {
@@ -115,12 +121,18 @@ const saveProfile = async () => {
   isSaving.value  = true
   saveError.value = null
   try {
-    const { data } = await apiClient.put('/agents/profile', editForm.value)
-    agent.value = data.data
+    let updated
+    if (USE_MOCK_API) {
+      updated = await mockProfileSettingsService.updateProfile(editForm.value)
+    } else {
+      const { data } = await apiClient.put('/agents/profile', editForm.value)
+      updated = data.data
+    }
+    agent.value = updated
 
     // Sync first/last name into the auth store so the header updates immediately
     if (authStore.user) {
-      const p = data.data?.profile
+      const p = updated?.profile
       if (p) {
         authStore.user = {
           ...authStore.user,

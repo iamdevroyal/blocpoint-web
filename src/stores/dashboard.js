@@ -13,6 +13,8 @@
 
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockWalletService } from '../services/mockWallet'
 
 export const useDashboardStore = defineStore('dashboard', {
     state: () => ({
@@ -94,6 +96,10 @@ export const useDashboardStore = defineStore('dashboard', {
             this.isLoadingWallet = true
             this.walletError = null
             try {
+                if (USE_MOCK_API) {
+                    this.wallet = await mockWalletService.getBalance('NGN')
+                    return
+                }
                 const { data } = await apiClient.get('/wallets/NGN/balance')
                 this.wallet = data.data
             } catch (err) {
@@ -113,6 +119,11 @@ export const useDashboardStore = defineStore('dashboard', {
         async fetchTransactions() {
             this.isLoadingTxns = true
             try {
+                if (USE_MOCK_API) {
+                    const res = await mockWalletService.getTransactions({ per_page: 5 })
+                    this.transactions = res.data
+                    return
+                }
                 const { data } = await apiClient.get('/transactions', {
                     params: { per_page: 5 },
                 })
@@ -127,13 +138,17 @@ export const useDashboardStore = defineStore('dashboard', {
         },
 
         /**
-         * Fetch recent notifications for the agent.
+         * Fetch recent notifications for the user.
          *
          * @returns {Promise<void>}
          */
         async fetchNotifications() {
             this.isLoadingNotifs = true
             try {
+                if (USE_MOCK_API) {
+                    this.notifications = await mockWalletService.getNotifications()
+                    return
+                }
                 const { data } = await apiClient.get('/notifications', {
                     params: { per_page: 10 },
                 })
@@ -154,7 +169,11 @@ export const useDashboardStore = defineStore('dashboard', {
          */
         async markNotificationRead(id) {
             try {
-                await apiClient.patch(`/notifications/${id}/read`)
+                if (USE_MOCK_API) {
+                    await mockWalletService.markNotificationRead(id)
+                } else {
+                    await apiClient.patch(`/notifications/${id}/read`)
+                }
                 const notif = this.notifications.find((n) => n.id === id)
                 if (notif) notif.is_read = true
             } catch {

@@ -10,6 +10,8 @@
 
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockProfileSettingsService } from '../services/mockModules'
 
 const TTL_MS = 5 * 60 * 1000 // 5 minutes
 
@@ -71,8 +73,13 @@ export const useSettingsStore = defineStore('settings', {
             this.isLoading = true
             this.error = null
             try {
-                const { data } = await apiClient.get('/agents/settings')
-                const s = data.data
+                let s
+                if (USE_MOCK_API) {
+                    s = await mockProfileSettingsService.getSettings()
+                } else {
+                    const { data } = await apiClient.get('/agents/settings')
+                    s = data.data
+                }
                 this.notifications = s.notifications
                 this.security = s.security
                 this.tax = s.tax
@@ -113,7 +120,16 @@ export const useSettingsStore = defineStore('settings', {
             }
             this.isSaving = true
             try {
-                await apiClient.put('/agents/settings/notifications', prefs)
+                if (USE_MOCK_API) {
+                    await mockProfileSettingsService.saveSettings({
+                        notifications: this.notifications,
+                        security: this.security,
+                        tax: this.tax,
+                        pos_pin_configured: this.pos_pin_configured,
+                    })
+                } else {
+                    await apiClient.put('/agents/settings/notifications', prefs)
+                }
                 this._loadedAt = Date.now() // Reset TTL — data is now fresh from our own write
             } catch (err) {
                 // Revert optimistic update on failure
@@ -138,7 +154,16 @@ export const useSettingsStore = defineStore('settings', {
             }
             this.isSaving = true
             try {
-                await apiClient.put('/agents/settings/security', prefs)
+                if (USE_MOCK_API) {
+                    await mockProfileSettingsService.saveSettings({
+                        notifications: this.notifications,
+                        security: this.security,
+                        tax: this.tax,
+                        pos_pin_configured: this.pos_pin_configured,
+                    })
+                } else {
+                    await apiClient.put('/agents/settings/security', prefs)
+                }
                 this._loadedAt = Date.now()
             } catch (err) {
                 await this.load(true)
@@ -158,10 +183,23 @@ export const useSettingsStore = defineStore('settings', {
             this.isSaving = true
             this.error = null
             try {
-                await apiClient.put('/agents/settings/tax', payload)
-                this.tax = {
-                    tin: payload.tax_tin ?? this.tax.tin,
-                    auto_remittance: payload.tax_auto_remittance ?? this.tax.auto_remittance,
+                if (USE_MOCK_API) {
+                    this.tax = {
+                        tin: payload.tax_tin ?? this.tax.tin,
+                        auto_remittance: payload.tax_auto_remittance ?? this.tax.auto_remittance,
+                    }
+                    await mockProfileSettingsService.saveSettings({
+                        notifications: this.notifications,
+                        security: this.security,
+                        tax: this.tax,
+                        pos_pin_configured: this.pos_pin_configured,
+                    })
+                } else {
+                    await apiClient.put('/agents/settings/tax', payload)
+                    this.tax = {
+                        tin: payload.tax_tin ?? this.tax.tin,
+                        auto_remittance: payload.tax_auto_remittance ?? this.tax.auto_remittance,
+                    }
                 }
                 this._loadedAt = Date.now()
                 return { success: true }
@@ -185,8 +223,18 @@ export const useSettingsStore = defineStore('settings', {
             this.isSaving = true
             this.error = null
             try {
-                await apiClient.post('/agents/settings/pos-pin/reset', payload)
-                this.pos_pin_configured = true
+                if (USE_MOCK_API) {
+                    this.pos_pin_configured = true
+                    await mockProfileSettingsService.saveSettings({
+                        notifications: this.notifications,
+                        security: this.security,
+                        tax: this.tax,
+                        pos_pin_configured: true,
+                    })
+                } else {
+                    await apiClient.post('/agents/settings/pos-pin/reset', payload)
+                    this.pos_pin_configured = true
+                }
                 return { success: true }
             } catch (err) {
                 const msg = err?.response?.data?.message ?? 'Failed to update POS PIN.'

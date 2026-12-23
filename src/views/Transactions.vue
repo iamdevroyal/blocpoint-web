@@ -3,6 +3,8 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockWalletService } from '../services/mockWallet'
 
 const router = useRouter()
 
@@ -93,8 +95,13 @@ const loadTransactions = async (reset = true) => {
   error.value = null
 
   try {
-    const { data } = await apiClient.get('/transactions', { params: buildParams(currentPage.value) })
-    const payload = data.data ?? data
+    let payload
+    if (USE_MOCK_API) {
+      payload = await mockWalletService.getTransactions(buildParams(currentPage.value))
+    } else {
+      const { data } = await apiClient.get('/transactions', { params: buildParams(currentPage.value) })
+      payload = data.data ?? data
+    }
     // Handle Workers pagination envelope: { data: [...], last_page, ... } or { data: [...], meta: { last_page, ... } }
     const rows  = Array.isArray(payload) ? payload : (payload.data ?? [])
     const lastPage = Array.isArray(payload) ? null : (payload.last_page ?? payload.meta?.last_page ?? null)
@@ -154,12 +161,18 @@ const rangeParams = computed(() => {
 const handleStatementExport = async () => {
   isExporting.value = true
   try {
-    const params = new URLSearchParams(rangeParams.value).toString()
-    // Use the raw URL so the browser gets a proper file download
-    const { data: blob } = await apiClient.get(
-      `/transactions/export${params ? '?' + params : ''}`,
-      { responseType: 'blob' }
-    )
+    let blob
+    if (USE_MOCK_API) {
+      blob = await mockWalletService.exportTransactionsCsv(rangeParams.value)
+    } else {
+      const params = new URLSearchParams(rangeParams.value).toString()
+      // Use the raw URL so the browser gets a proper file download
+      const res = await apiClient.get(
+        `/transactions/export${params ? '?' + params : ''}`,
+        { responseType: 'blob' }
+      )
+      blob = res.data
+    }
     const url = URL.createObjectURL(blob)
     const a   = document.createElement('a')
     a.href  = url

@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import AppShell from '../components/layout/AppShell.vue'
 import { useAuthStore } from '../stores/auth'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockProfileSettingsService } from '../services/mockModules'
 
 const authStore = useAuthStore()
 
@@ -62,6 +64,10 @@ const steps = [
 const loadStats = async () => {
   isLoading.value = true
   try {
+    if (USE_MOCK_API) {
+      referralData.value = await mockProfileSettingsService.getReferrals()
+      return
+    }
     const { data } = await apiClient.get('/agents/referrals')
     referralData.value = data.data
   } catch {

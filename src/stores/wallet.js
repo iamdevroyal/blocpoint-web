@@ -14,6 +14,8 @@
 
 import { defineStore } from 'pinia'
 import apiClient from '../api/axios'
+import { USE_MOCK_API } from '../services/mockAuth'
+import { mockWalletService } from '../services/mockWallet'
 
 // ─── Currency metadata (UI-only, backend returns code only) ────────────────
 export const CURRENCY_META = {
@@ -159,8 +161,13 @@ export const useWalletStore = defineStore('wallet', {
             this.isLoadingWallets = true
             this.walletsError = null
             try {
-                const { data } = await apiClient.get('/wallets')
-                const raw = data.data ?? data
+                let raw
+                if (USE_MOCK_API) {
+                    raw = await mockWalletService.getWallets()
+                } else {
+                    const { data } = await apiClient.get('/wallets')
+                    raw = data.data ?? data
+                }
 
                 // Always show NGN first, then other currencies in the order the backend returns
                 this.wallets = [
@@ -219,8 +226,13 @@ export const useWalletStore = defineStore('wallet', {
             this.isLoadingBalance = true
             this.balanceError = null
             try {
-                const { data } = await apiClient.get(`/wallets/${currency}/balance`)
-                const balance = data.data ?? data
+                let balance
+                if (USE_MOCK_API) {
+                    balance = await mockWalletService.getBalance(currency)
+                } else {
+                    const { data } = await apiClient.get(`/wallets/${currency}/balance`)
+                    balance = data.data ?? data
+                }
 
                 // Use splice() — always reactive in Vue 3's Proxy arrays
                 const idx = this.wallets.findIndex((w) => w.currency === currency)
@@ -268,10 +280,15 @@ export const useWalletStore = defineStore('wallet', {
 
             this.walletTransactions[key].loading = true
             try {
-                const { data } = await apiClient.get('/transactions', {
-                    params: { wallet_currency: key, per_page: 15, page },
-                })
-                const result = data.data ?? data
+                let result
+                if (USE_MOCK_API) {
+                    result = await mockWalletService.getTransactions({ wallet_currency: key, per_page: 15, page })
+                } else {
+                    const { data } = await apiClient.get('/transactions', {
+                        params: { wallet_currency: key, per_page: 15, page },
+                    })
+                    result = data.data ?? data
+                }
                 this.walletTransactions[key].data = Array.isArray(result) ? result : (result.data ?? [])
                 this.walletTransactions[key].currentPage = result.current_page ?? 1
                 this.walletTransactions[key].lastPage = result.last_page ?? 1
@@ -292,6 +309,10 @@ export const useWalletStore = defineStore('wallet', {
          */
         async fetchAvailableCurrencies() {
             try {
+                if (USE_MOCK_API) {
+                    this.availableCurrencies = await mockWalletService.getAvailableCurrencies()
+                    return
+                }
                 const { data } = await apiClient.get('/wallets/available-currencies')
                 this.availableCurrencies = data.data ?? data
             } catch {
@@ -310,8 +331,13 @@ export const useWalletStore = defineStore('wallet', {
             this.isCreatingWallet = true
             this.createError = null
             try {
-                const { data } = await apiClient.post('/wallets', { currency })
-                const wallet = data.data ?? data
+                let wallet
+                if (USE_MOCK_API) {
+                    wallet = await mockWalletService.createWallet(currency)
+                } else {
+                    const { data } = await apiClient.post('/wallets', { currency })
+                    wallet = data.data ?? data
+                }
                 this.wallets.push(wallet)
                 // Remove created currency from availableCurrencies
                 this.availableCurrencies = this.availableCurrencies.filter(
@@ -327,7 +353,7 @@ export const useWalletStore = defineStore('wallet', {
         },
 
         /**
-         * Resolve a wallet tag to  { wallet_tag, currency, agent_name }.
+         * Resolve a wallet tag to  { wallet_tag, currency, recipient_name }.
          * Used by the P2P Send modal to confirm the recipient.
          *
          * @param {string} tag  e.g. 'BLP-FX9K2-NGN'
@@ -336,6 +362,10 @@ export const useWalletStore = defineStore('wallet', {
         async resolveTag(tag) {
             this.isResolvingTag = true
             try {
+                if (USE_MOCK_API) {
+                    const recipient = await mockWalletService.resolveTag(tag)
+                    return { recipient }
+                }
                 const { data } = await apiClient.get('/wallets/resolve', { params: { tag } })
                 return { recipient: data.data ?? data }
             } catch (err) {
@@ -353,11 +383,17 @@ export const useWalletStore = defineStore('wallet', {
          */
         async sendP2P(payload) {
             try {
-                const { data } = await apiClient.post('/transfers/internal', payload)
+                let transaction
+                if (USE_MOCK_API) {
+                    transaction = await mockWalletService.sendP2P(payload)
+                } else {
+                    const { data } = await apiClient.post('/transfers/internal', payload)
+                    transaction = data.data ?? data
+                }
                 // Refresh balance after successful transfer
                 await this.fetchBalance(payload.source_currency)
                 await this.fetchTransactions(payload.source_currency, 1, true)
-                return { transaction: data.data ?? data }
+                return { transaction }
             } catch (err) {
                 return { error: err?.response?.data?.message ?? 'Transfer failed.' }
             }
@@ -372,6 +408,10 @@ export const useWalletStore = defineStore('wallet', {
          */
         async getConversionQuote(from, to, amount) {
             try {
+                if (USE_MOCK_API) {
+                    const quote = await mockWalletService.getConversionQuote(from, to, amount)
+                    return { quote }
+                }
                 const { data } = await apiClient.get('/conversions/quote', {
                     params: { from, to, amount },
                 })
@@ -390,7 +430,13 @@ export const useWalletStore = defineStore('wallet', {
          */
         async executeConversion(payload) {
             try {
-                const { data } = await apiClient.post('/conversions', payload)
+                let conversion
+                if (USE_MOCK_API) {
+                    conversion = await mockWalletService.executeConversion(payload)
+                } else {
+                    const { data } = await apiClient.post('/conversions', payload)
+                    conversion = data.data ?? data
+                }
                 // Refresh both wallets so the carousel shows updated balances + transactions
                 await Promise.all([
                     this.fetchBalance(payload.from_currency),
@@ -401,7 +447,7 @@ export const useWalletStore = defineStore('wallet', {
                     this.fetchTransactions(payload.from_currency, 1, true),
                     this.fetchTransactions(payload.to_currency, 1, true),
                 ])
-                return { conversion: data.data ?? data }
+                return { conversion }
             } catch (err) {
                 return { error: err?.response?.data?.message ?? 'Conversion failed.' }
             }
