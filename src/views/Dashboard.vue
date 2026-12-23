@@ -26,6 +26,7 @@ const showBalance          = ref(true)
 const activeAlert          = ref(0)
 const showAlerts           = ref(true)
 const showCopyToast        = ref(false)
+const showCurrencyMenu     = ref(false)
 // ─── Computed from stores ─────────────────────────────────────────────────────
 
 /** Available balance from the active wallet in the selected currency */
@@ -104,6 +105,7 @@ const services = [
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
 const selectCurrency = async (wallet) => {
+  showCurrencyMenu.value = false
   await walletStore.selectWallet(wallet.currency)
 }
 
@@ -187,17 +189,17 @@ onMounted(() => {
 
           <div class="relative z-10 space-y-6">
             <!-- Account number row -->
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-2 relative z-20">
               <div
                 @click="copyAccount"
-                class="relative flex items-center shrink min-w-0 gap-1.5 px-3 py-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-full cursor-pointer active:scale-95 transition-all group/copy"
+                class="relative flex items-center min-w-0 gap-1.5 px-3 py-1.5 bg-white/5 backdrop-blur-md border border-white/10 rounded-full cursor-pointer active:scale-95 transition-all group/copy"
               >
                 <!-- Skeleton while wallet loads and no account_number -->
                 <template v-if="dash.isLoadingWallet && !accountNumber">
                   <span class="w-24 h-3 rounded-full bg-white/10 animate-pulse inline-block"></span>
                 </template>
                 <template v-else>
-                  <span class="text-[11px] font-bold tracking-tight opacity-90 truncate">
+                  <span class="text-[11px] font-semibold tracking-tight opacity-90 whitespace-nowrap">
                     {{ accountNumber ?? '—' }} <span class="opacity-50">| Blocpoint</span>
                   </span>
                   <svg v-if="accountNumber" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-50 shrink-0 group-hover/copy:opacity-100 transition-opacity"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
@@ -210,68 +212,91 @@ onMounted(() => {
                 </Transition>
               </div>
 
-              <!-- Horizontal Currency Toggler -->
-              <div class="shrink-0 flex items-center p-0.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10 shadow-inner">
-                <div v-if="walletStore.isLoadingWallets" class="px-3 py-1 text-[9px] font-black text-white/40 uppercase tracking-widest animate-pulse">
-                  Loading...
+              <!-- Currency Dropdown -->
+              <div class="relative shrink-0">
+                <div v-if="walletStore.isLoadingWallets" class="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-white/40 uppercase tracking-wider animate-pulse">
+                  ...
                 </div>
                 <template v-else>
-                  <button 
-                    v-for="wallet in walletStore.enrichedWallets" 
-                    :key="wallet.currency"
-                    @click="selectCurrency(wallet)"
-                    class="relative px-3 py-1 rounded-full text-[9px] font-black tracking-[0.1em] transition-all duration-300"
-                    :class="walletStore.activeWallet?.currency === wallet.currency ? 'bg-white text-slate-900 shadow-md transform scale-100' : 'text-white/40 hover:text-white/80 active:scale-95'"
+                  <button
+                    type="button"
+                    @click="showCurrencyMenu = !showCurrencyMenu"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11px] font-semibold text-white transition-all active:scale-95"
                   >
-                    {{ wallet.currency }}
+                    <span>{{ selectedCurrency.flag }}</span>
+                    <span>{{ selectedCurrency.code }}</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-70 transition-transform" :class="{ 'rotate-180': showCurrencyMenu }"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
+
+                  <div
+                    v-if="showCurrencyMenu"
+                    class="absolute right-0 mt-2 w-36 rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 z-30 space-y-1"
+                  >
+                    <button
+                      v-for="wallet in walletStore.enrichedWallets"
+                      :key="wallet.currency"
+                      type="button"
+                      @click="selectCurrency(wallet)"
+                      class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors"
+                      :class="walletStore.activeWallet?.currency === wallet.currency ? 'bg-primary text-white' : 'text-slate-300 hover:bg-white/10'"
+                    >
+                      <span class="flex items-center gap-2">
+                        <span>{{ wallet.flag }}</span>
+                        <span>{{ wallet.currency }}</span>
+                      </span>
+                      <span v-if="walletStore.activeWallet?.currency === wallet.currency" class="text-[10px]">✓</span>
+                    </button>
+                  </div>
                 </template>
               </div>
             </div>
 
             <!-- Balance display -->
-            <div class="space-y-1">
-              <div class="flex items-center gap-3">
-                <div class="relative">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="relative min-w-0 flex-1">
                   <!-- Skeleton -->
-                  <div v-if="dash.isLoadingWallet && !dash.wallet" class="w-44 h-10 rounded-2xl bg-white/10 animate-pulse"></div>
+                  <div v-if="dash.isLoadingWallet && !dash.wallet" class="w-44 h-9 rounded-2xl bg-white/10 animate-pulse"></div>
 
                   <!-- Error state -->
-                  <p v-else-if="dash.walletError" class="text-2xl font-extrabold tracking-tighter text-red-400 flex items-center gap-2">
+                  <p v-else-if="dash.walletError" class="text-xl font-bold tracking-tight text-red-400 flex items-center gap-2">
                     <span>⚠</span>
                     <button @click="refreshWallet" class="text-sm underline opacity-70">Retry</button>
                   </p>
 
                   <!-- Balance -->
                   <p v-else
-                    class="text-4xl font-extrabold tracking-tighter transition-all duration-300"
+                    class="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums truncate transition-all duration-300"
                     :class="{ 'blur-md select-none opacity-40 scale-95': !showBalance }"
                   >
                     {{ balance ?? `${selectedCurrency.symbol}—` }}
                   </p>
                 </div>
 
-                <button @click="showBalance = !showBalance" class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full hover:bg-white/20 transition-colors">
-                  <svg v-if="showBalance" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-                  <svg v-else xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <button @click="showBalance = !showBalance" class="w-8 h-8 shrink-0 flex items-center justify-center bg-white/10 rounded-full hover:bg-white/20 transition-colors">
+                  <svg v-if="showBalance" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                  <svg v-else xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
 
               <!-- Savings Summary (Injected) -->
-              <div v-if="selectedCurrency.code === 'NGN' && savingsStore.overview?.total_balance > 0" class="flex items-center gap-3 pl-1 group cursor-pointer" @click="go('/app/savings')">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[9px] font-black uppercase tracking-widest text-white/40 group-hover:text-primary transition-colors">Savings:</span>
-                    <span class="text-xs font-black text-white" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalSavings }}</span>
+              <div
+                v-if="selectedCurrency.code === 'NGN' && savingsStore.overview?.total_balance > 0"
+                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 w-full px-3 py-2 rounded-2xl bg-white/5 border border-white/10 group cursor-pointer"
+                @click="go('/app/savings')"
+              >
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[9px] font-bold uppercase tracking-wider text-white/50 group-hover:text-primary transition-colors">Savings:</span>
+                  <span class="text-[11px] font-semibold text-white tabular-nums truncate" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalSavings }}</span>
                 </div>
-                <div class="w-px h-3 bg-white/10"></div>
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[9px] font-black uppercase tracking-widest text-white/40 group-hover:text-primary transition-colors">Interest:</span>
-                    <span class="text-xs font-black text-emerald-400" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalInterest }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[9px] font-bold uppercase tracking-wider text-white/50 group-hover:text-primary transition-colors">Interest:</span>
+                  <span class="text-[11px] font-semibold text-emerald-400 tabular-nums truncate" :class="{ 'blur-sm opacity-30': !showBalance }">{{ totalInterest }}</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-white/30 shrink-0 group-hover:text-primary transition-all group-hover:translate-x-0.5"><path d="m9 18 6-6-6-6"/></svg>
                 </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-white/20 group-hover:text-primary transition-all group-hover:translate-x-0.5"><path d="m9 18 6-6-6-6"/></svg>
               </div>
 
-              <p class="text-[10px] font-semibold text-white/50 tracking-widest">{{ balanceUpdatedLabel }}</p>
+              <p class="text-[10px] font-medium text-white/50 tracking-wider">{{ balanceUpdatedLabel }}</p>
             </div>
 
             <!-- CTA buttons -->
