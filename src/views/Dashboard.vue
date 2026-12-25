@@ -181,10 +181,10 @@ onMounted(() => {
 
       <!-- Hero / Account Card -->
       <div class="space-y-3">
-        <div class="relative overflow-hidden p-6 rounded-[2.5rem] bg-slate-900 text-white shadow-2xl shadow-slate-950/40 transition-all active:scale-[0.99]">
+        <div class="relative overflow-hidden p-4 rounded-3xl bg-slate-900 text-white shadow-2xl shadow-slate-950/40 transition-all active:scale-[0.99]">
           <div class="absolute top-0 right-0 w-40 h-40 bg-primary/20 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
-          <div class="relative z-10 space-y-6">
+          <div class="relative z-10 space-y-3.5">
             <!-- Account number row -->
             <div class="flex items-center justify-between gap-2 relative z-20">
               <div
@@ -249,7 +249,7 @@ onMounted(() => {
             </div>
 
             <!-- Balance display -->
-            <div class="space-y-2.5">
+            <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="relative min-w-0 flex-1">
                   <!-- Skeleton -->
@@ -302,7 +302,7 @@ onMounted(() => {
               <button
                 v-if="walletStore.activeWallet?.currency === 'NGN'"
                 @click="go('/app/add-money')"
-                class="flex items-center justify-center gap-2 px-4 py-2 bg-indigo-800/60 hover:bg-indigo-700/60 text-white rounded-2xl font-semibold text-[11px] border border-white/5 active:scale-95 transition-all"
+                class="flex items-center justify-center gap-2 px-3.5 py-1.5 bg-indigo-800/60 hover:bg-indigo-700/60 text-white rounded-2xl font-semibold text-[11px] border border-white/5 active:scale-95 transition-all"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Add Money
@@ -311,7 +311,7 @@ onMounted(() => {
               <button
                 v-else
                 @click="go('/app/convert')"
-                class="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-700/60 hover:bg-emerald-600/60 text-white rounded-2xl font-semibold text-[11px] border border-white/5 active:scale-95 transition-all"
+                class="flex items-center justify-center gap-2 px-3.5 py-1.5 bg-emerald-700/60 hover:bg-emerald-600/60 text-white rounded-2xl font-semibold text-[11px] border border-white/5 active:scale-95 transition-all"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
                 Convert
