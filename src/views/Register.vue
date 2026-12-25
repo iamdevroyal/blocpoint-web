@@ -9,7 +9,8 @@ const router   = useRouter()
 const uiStore  = useUIStore()
 const authStore = useAuthStore()
 
-const step      = ref(1)
+const step       = ref(1)
+const otpSkipped = ref(false)
 const isLoading = ref(false)
 
 const form = ref({
@@ -50,8 +51,14 @@ async function handleStep1() {
   errors.value = {}
   isLoading.value = true
   try {
-    await authStore.requestOtp(normalizePhone(form.value.phone))
-    step.value++
+    const res = await authStore.requestOtp(normalizePhone(form.value.phone))
+    if (res?.otp_required === false || res?.skip_otp) {
+      otpSkipped.value = true
+      step.value = 3
+    } else {
+      otpSkipped.value = false
+      step.value++
+    }
   } catch (err) {
     errors.value = extractErrors(err)
   } finally {
@@ -131,6 +138,11 @@ const handleRegister = () => {
 }
 
 const prevStep = () => {
+  if (step.value === 3 && otpSkipped.value) {
+    step.value = 1
+    errors.value = {}
+    return
+  }
   if (step.value > 1) {
     step.value--
     errors.value = {}
