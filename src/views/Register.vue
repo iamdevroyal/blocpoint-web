@@ -14,6 +14,7 @@ const step        = ref(1)
 const otpSkipped  = ref(false)
 const otpRequired = ref(false)
 const isLoading   = ref(false)
+const pinConfirmInput = ref(null)
 
 onMounted(async () => {
   try {
@@ -39,7 +40,15 @@ const errors = ref({})
 
 const filterNumeric = (key) => {
   form.value[key] = form.value[key].replace(/\D/g, '')
+  if (key === 'pin' && form.value.pin.length === 4) {
+    pinConfirmInput.value?.focus()
+  }
 }
+
+const pinMatchState = computed(() => {
+  if (form.value.pinConfirm.length < 4) return null
+  return form.value.pin === form.value.pinConfirm ? 'match' : 'mismatch'
+})
 
 const buttonText = computed(() => {
   if (isLoading.value) return 'Processing...'
@@ -346,6 +355,7 @@ const firstError = computed(() => {
                   <div class="space-y-1.5">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1">Confirm PIN</label>
                     <input 
+                      ref="pinConfirmInput"
                       v-model="form.pinConfirm"
                       type="password" 
                       inputmode="numeric"
@@ -353,11 +363,16 @@ const firstError = computed(() => {
                       placeholder="••••"
                       maxlength="4"
                       class="w-full px-5 py-3.5 bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-white/5 rounded-2xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-center text-xl tracking-[1em]"
-                      :class="{ 'border-red-400 dark:border-red-600': errors.pin }"
+                      :class="{
+                        'border-red-400 dark:border-red-600': errors.pin || pinMatchState === 'mismatch',
+                        'border-emerald-500 dark:border-emerald-500': pinMatchState === 'match'
+                      }"
                       @input="filterNumeric('pinConfirm')"
                       required
                     />
-                    <p v-if="errors.pin" class="ml-1 text-[11px] text-red-500 font-medium">{{ errors.pin }}</p>
+                    <p v-if="pinMatchState === 'match'" class="ml-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">PINs match</p>
+                    <p v-else-if="pinMatchState === 'mismatch'" class="ml-1 text-[11px] text-red-500 font-semibold">PINs do not match</p>
+                    <p v-else-if="errors.pin" class="ml-1 text-[11px] text-red-500 font-medium">{{ errors.pin }}</p>
                   </div>
                 </div>
               </div>

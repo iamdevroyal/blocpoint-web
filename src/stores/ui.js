@@ -8,7 +8,7 @@ import { defineStore } from 'pinia'
  */
 export const useUIStore = defineStore('ui', {
   state: () => ({
-    theme: localStorage.getItem('bp_theme') || 'dark',
+    theme: localStorage.getItem('bp_theme') || 'light',
     // Global loading state
     isLoading: false,
     loadingMessage: '',

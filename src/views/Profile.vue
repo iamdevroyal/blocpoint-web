@@ -43,8 +43,7 @@ const isLoading   = ref(true)
 const loadError   = ref(null)
 
 /**
- * Fetch the full agent profile via GET /agents/me.
- * AgentResource includes profile, tier, and wallet references.
+ * Fetch the full user profile via GET /user/profile.
  */
 const loadProfile = async () => {
   isLoading.value = true
@@ -54,7 +53,7 @@ const loadProfile = async () => {
       agent.value = await mockProfileSettingsService.getProfile()
       return
     }
-    const { data } = await apiClient.get('/agents/me')
+    const { data } = await apiClient.get('/user/profile')
     agent.value = data.data
   } catch (err) {
     loadError.value = err?.response?.data?.message ?? 'Failed to load profile.'
@@ -114,7 +113,7 @@ const openEdit = () => {
 }
 
 /**
- * Submit profile update to PUT /agents/profile.
+ * Submit profile update to PUT /user/profile.
  * Only sends non-empty fields.
  */
 const saveProfile = async () => {
@@ -125,7 +124,7 @@ const saveProfile = async () => {
     if (USE_MOCK_API) {
       updated = await mockProfileSettingsService.updateProfile(editForm.value)
     } else {
-      const { data } = await apiClient.put('/agents/profile', editForm.value)
+      const { data } = await apiClient.put('/user/profile', editForm.value)
       updated = data.data
     }
     agent.value = updated

@@ -7,9 +7,13 @@ const uiStore = useUIStore()
 // State for PWA install context
 const deferredPrompt = ref(null)
 const isInstalled = ref(false)
+const isInstalling = ref(false)
+const animatedDots = ref('.')
 const isIOSDevice = ref(false)
 const showIOSGuide = ref(false)
 let checkInterval = null
+let dotsInterval = null
+let installTimer = null
 
 const detectIOS = () => {
   return /iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -44,11 +48,30 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('beforeinstallprompt', handleInstallPrompt)
   if (checkInterval) clearInterval(checkInterval)
+  if (dotsInterval) clearInterval(dotsInterval)
+  if (installTimer) clearTimeout(installTimer)
 })
 
+const startInstallingAnimation = () => {
+  isInstalling.value = true
+  let dotCount = 1
+  animatedDots.value = '.'
+  dotsInterval = setInterval(() => {
+    dotCount = (dotCount % 3) + 1
+    animatedDots.value = '.'.repeat(dotCount)
+  }, 450)
+
+  installTimer = setTimeout(() => {
+    if (dotsInterval) clearInterval(dotsInterval)
+    isInstalling.value = false
+    isInstalled.value = true
+    uiStore.showToast('BlocPoint installed successfully!', 'success')
+  }, 30_000)
+}
+
 const handleInstallClick = async () => {
-  if (isInstalled.value) {
-    uiStore.showToast('App is already installed!', 'info')
+  if (isInstalled.value || isInstalling.value) {
+    if (isInstalled.value) uiStore.showToast('App is already installed!', 'info')
     return
   }
 
@@ -70,8 +93,7 @@ const handleInstallClick = async () => {
   const { outcome } = await deferredPrompt.value.userChoice
 
   if (outcome === 'accepted') {
-    uiStore.showToast('Installation accepted!', 'success')
-    isInstalled.value = true
+    startInstallingAnimation()
   } else {
     uiStore.showToast('Installation was cancelled.', 'info')
   }
@@ -139,20 +161,26 @@ const handleInstallClick = async () => {
         <!-- Install Button -->
         <button
           @click="handleInstallClick"
-          :disabled="isInstalled"
+          :disabled="isInstalled || isInstalling"
           class="relative w-full py-4 px-6 rounded-2xl font-semibold text-base transition-all overflow-hidden flex items-center justify-center gap-2"
           :class="[
-            isInstalled 
-              ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shadow-none' 
-              : 'bg-primary hover:bg-indigo-500 text-white shadow-lg shadow-primary/25 hover:shadow-primary/40 active:scale-[0.98]'
+            isInstalled
+              ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 shadow-none'
+              : isInstalling
+                ? 'bg-primary/90 text-white cursor-wait shadow-lg shadow-primary/20'
+                : 'bg-primary hover:bg-indigo-500 text-white shadow-lg shadow-primary/25 hover:shadow-primary/40 active:scale-[0.98]'
           ]"
         >
           <!-- Shimmer effect for non-installed state -->
-          <div v-if="!isInstalled" class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[200%] animate-[shimmer_2s_infinite]"></div>
-          
+          <div v-if="!isInstalled && !isInstalling" class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-[200%] animate-[shimmer_2s_infinite]"></div>
+
           <template v-if="isInstalled">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
             Installed Successfully
+          </template>
+          <template v-else-if="isInstalling">
+            <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+            <span>Installing App<span class="inline-block w-5 text-left">{{ animatedDots }}</span></span>
           </template>
           <template v-else>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
