@@ -26,23 +26,24 @@ const showUserDropdown    = ref(false)
 const notificationRef     = ref(null)
 const userDropdownRef     = ref(null)
 
-// ─── Agent display helpers ────────────────────────────────────────────────────
+// ─── User display helpers ─────────────────────────────────────────────────────
 
-/** Full display name, falls back to phone if profile not yet loaded. */
-const displayName = computed(() =>
-  auth.user?.full_name
-  ?? (auth.user?.first_name ? `${auth.user.first_name} ${auth.user.last_name ?? ''}`.trim() : null)
-  ?? auth.user?.phone
-  ?? 'Agent'
-)
+/** Greeting using user's last name (e.g. "Hi, Adeyemi"). */
+const lastNameGreeting = computed(() => {
+  const full = auth.user?.full_name?.trim()
+  const lastFromFull = full && full.includes(' ') ? full.split(/\s+/).slice(-1)[0] : null
+  const surname = auth.user?.last_name?.trim() || lastFromFull || auth.user?.first_name?.trim() || 'User'
+  return `Hi, ${surname}`
+})
 
-/** Tier level label */
-const tierLabel = computed(() =>
-  auth.user?.tier?.level != null ? `Level ${auth.user.tier.level}` : 'Level —'
-)
+/** KYC Tier level (1, 2, 3) and star color */
+const kycLevel = computed(() => Number(auth.user?.tier?.level ?? 1))
 
-/** Dummy local avatar for offline-ready PWA */
-const avatarUrl = computed(() => '/avatar-placeholder.svg')
+const kycStarClass = computed(() => {
+  if (kycLevel.value >= 3) return 'text-emerald-500'
+  if (kycLevel.value === 2) return 'text-indigo-500'
+  return 'text-amber-500'
+})
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 
@@ -178,19 +179,19 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
   <div class="md:hidden min-h-[100dvh] flex flex-col transition-colors duration-500 bg-slate-50 dark:bg-dark text-slate-900 dark:text-white relative overflow-x-hidden">
     <!-- Detached Glassmorphic Header -->
     <header
-      class="fixed top-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl px-4 py-3 flex items-center justify-between shadow-lg shadow-slate-200/50 dark:shadow-none transition-all"
+      class="fixed top-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl px-3.5 py-2 flex items-center justify-between shadow-lg shadow-slate-200/50 dark:shadow-none transition-all"
     >
       <!-- User info / dropdown trigger -->
-      <div class="flex items-center gap-3 cursor-pointer active:scale-95 transition-transform relative" ref="userDropdownRef" @click="toggleUserDropdown">
-        <div class="w-10 h-10 rounded-full border-2 border-primary/20 p-0.5 overflow-hidden ring-2 ring-slate-100 dark:ring-white/5">
-          <img :src="avatarUrl" :alt="displayName" class="w-full h-full rounded-full object-cover" />
+      <div class="flex items-center gap-2 cursor-pointer active:scale-95 transition-transform relative" ref="userDropdownRef" @click="toggleUserDropdown">
+        <div class="relative w-5 h-5 flex items-center justify-center shrink-0" :class="kycStarClass" :title="`KYC Level ${kycLevel}`">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+          </svg>
+          <span class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white leading-none pt-0.5">{{ kycLevel }}</span>
         </div>
-        <div>
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{{ tierLabel }}</p>
-          <div class="flex items-center gap-1">
-            <p class="text-[10px] font-extrabold text-slate-800 dark:text-slate-200">{{ displayName }}</p>
-            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="opacity-50 transition-transform" :class="{ 'rotate-180': showUserDropdown }"><path d="m6 9 6 6 6-6"/></svg>
-          </div>
+        <div class="flex items-center gap-1">
+          <p class="text-xs font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">{{ lastNameGreeting }}</p>
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="opacity-50 transition-transform" :class="{ 'rotate-180': showUserDropdown }"><path d="m6 9 6 6 6-6"/></svg>
         </div>
 
         <!-- User Dropdown Menu -->
@@ -288,18 +289,18 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
     </header>
 
     <!-- Content area -->
-    <main class="flex-1 px-4 pt-24 pb-32">
+    <main class="flex-1 px-4 pt-20 pb-24">
       <slot />
     </main>
 
     <!-- Detached Glassmorphic Bottom Nav -->
     <nav
-      class="fixed bottom-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl shadow-2xl shadow-slate-200/60 dark:shadow-none px-2 py-2 flex items-center justify-around"
+      class="fixed bottom-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl shadow-2xl shadow-slate-200/60 dark:shadow-none px-2 py-1 flex items-center justify-around"
     >
       <button
         v-for="item in navItems"
         :key="item.path"
-        class="flex flex-1 flex-col items-center gap-1.5 py-1.5 rounded-xl transition-all active:scale-90"
+        class="flex flex-1 flex-col items-center gap-0.5 py-1 rounded-xl transition-all active:scale-90"
         :class="isActive(item.path) ? 'text-primary' : 'text-slate-400 dark:text-slate-500'"
         @click="go(item.path)"
       >
