@@ -267,7 +267,7 @@ onMounted(async () => {
         >
           <!-- Wallet skeleton while loading -->
           <template v-if="walletStore.isLoadingWallets">
-            <div class="min-w-[85%] snap-center min-h-[195px] rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+            <div class="min-w-[85%] snap-center aspect-[1.8/1] rounded-[2.5rem] bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
           </template>
 
           <!-- Real wallet cards -->
@@ -275,52 +275,46 @@ onMounted(async () => {
             v-if="!walletStore.isLoadingWallets"
             v-for="(wallet, idx) in wallets"
             :key="wallet.currency"
-            class="min-w-[85%] snap-center min-h-[195px] rounded-3xl p-5 relative overflow-hidden transition-all duration-500 shadow-xl border flex flex-col justify-between"
+            class="min-w-[85%] snap-center aspect-[1.8/1] rounded-[2.5rem] p-4 relative overflow-hidden transition-all duration-500 shadow-xl border"
             :class="[
               wallet.color,
               activeIndex === idx ? 'scale-100 opacity-100' : 'scale-90 opacity-40'
             ]"
           >
-            <div class="relative z-10 flex-1 flex flex-col justify-between gap-4" :class="wallet.textColor">
+            <div class="relative z-10 h-full flex flex-col justify-between" :class="wallet.textColor">
 
               <!-- Top row: currency code left, controls right -->
               <div class="flex justify-between items-center">
-                <p class="text-lg font-bold tracking-tight">{{ wallet.currency }}</p>
+                <p class="text-2xl font-bold tracking-tight">{{ wallet.currency }}</p>
                 <div class="flex items-center gap-2">
                   <!-- Eye toggle -->
-                  <button @click="isBalanceHidden = !isBalanceHidden" class="w-7 h-7 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center transition-transform active:scale-90">
-                    <svg v-if="!isBalanceHidden" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                  <button @click="isBalanceHidden = !isBalanceHidden" class="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 flex items-center justify-center transition-transform active:scale-90">
+                    <svg v-if="!isBalanceHidden" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                   </button>
                   <!-- Currency symbol badge -->
-                  <div class="w-8 h-8 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center font-bold text-xs border border-black/5 dark:border-white/10">
+                  <div class="w-10 h-10 rounded-2xl bg-black/5 dark:bg-white/10 flex items-center justify-center font-bold text-sm border border-black/5 dark:border-white/10">
                     {{ wallet.symbol }}
                   </div>
                 </div>
               </div>
 
               <!-- Bottom: balance (flex-1) + tag (shrink-0), aligned to baseline -->
-              <div class="flex flex-wrap items-end justify-between gap-2">
+              <div class="flex items-end gap-3">
 
                 <!-- Balance — takes all remaining width -->
                 <div class="flex-1 min-w-0">
-                  <p class="text-[9px] font-semibold opacity-50 tracking-wider mb-0.5">Available Balance</p>
-                  <h2 class="text-xl font-bold tracking-tight tabular-nums truncate leading-tight transition-all duration-300" :class="{ 'blur-md select-none opacity-40': isBalanceHidden }">
+                  <p class="text-[9px] font-semibold opacity-40 tracking-wider mb-0.5">Available Balance</p>
+                  <h2 class="text-2xl font-bold tracking-tighter leading-none transition-all duration-300" :class="{ 'blur-md select-none opacity-40': isBalanceHidden }">
                     {{ wallet.symbol }}{{ Number(wallet.available_balance).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
                   </h2>
-                  <div class="flex items-center gap-1.5 mt-1">
-                    <span class="w-1 h-1 rounded-full bg-emerald-500 shrink-0"></span>
-                    <p class="text-[9px] font-medium opacity-65 whitespace-nowrap">
-                      Pending: {{ wallet.symbol }}{{ Number(wallet.pending_balance).toLocaleString('en-US', { minimumFractionDigits: 2 }) }}
-                    </p>
-                  </div>
                 </div>
 
                 <!-- Tag pill — shrink-0, always bottom-right, never shifts balance -->
                 <button
                   v-if="wallet.wallet_tag"
                   @click.stop="copyTag(wallet.wallet_tag)"
-                  class="relative shrink-0 self-end flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 active:scale-95 transition-all"
+                  class="relative shrink-0 self-end flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 active:scale-95 transition-all"
                 >
                   <Transition name="fade">
                     <span
@@ -328,7 +322,7 @@ onMounted(async () => {
                       class="absolute inset-0 flex items-center justify-center rounded-xl bg-emerald-500 text-white text-[8px] font-black tracking-widest uppercase"
                     >Copied!</span>
                   </Transition>
-                  <span class="text-[8px] font-mono font-bold tracking-wider opacity-75">{{ wallet.wallet_tag }}</span>
+                  <span class="text-[8px] font-mono font-bold tracking-wider opacity-70">{{ wallet.wallet_tag }}</span>
                   <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-40 shrink-0"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>
               </div>
@@ -340,7 +334,7 @@ onMounted(async () => {
           <div
             v-if="walletStore.availableCurrencies.length > 0 || !walletStore.isLoadingWallets"
             @click="openAddWallet"
-            class="min-w-[85%] snap-center min-h-[195px] rounded-3xl p-5 border-2 border-dashed border-slate-200 dark:border-white/10 flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-all active:scale-95"
+            class="min-w-[85%] snap-center aspect-[1.8/1] rounded-[2.5rem] border-2 border-dashed border-slate-200 dark:border-white/10 flex flex-col items-center justify-center gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5 transition-all active:scale-95"
             :class="activeIndex === wallets.length ? 'scale-100 opacity-100' : 'scale-90 opacity-40'"
           >
             <div class="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
