@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+
+Sitemap: https://blocpoint.africa/sitemap.xml
+# LLM Context: https://blocpoint.africa/llms.txt

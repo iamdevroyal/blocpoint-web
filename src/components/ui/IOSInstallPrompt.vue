@@ -82,12 +82,12 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- <button 
+          <button
             @click="dismiss"
-            class="w-full h-12 bg-primary text-white text-[10px] font-black rounded-xl uppercase tracking-widest shadow-lg shadow-primary/20 active:scale-95 transition-all"
+            class="w-full h-11 bg-primary text-white text-[11px] font-bold rounded-xl uppercase tracking-wider shadow-lg shadow-primary/20 active:scale-95 transition-all"
           >
-            I'll do it later
-          </button> -->
+            Got it
+          </button>
         </div>
       </div>
     </div>

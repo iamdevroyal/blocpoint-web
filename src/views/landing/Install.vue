@@ -7,7 +7,14 @@ const uiStore = useUIStore()
 // State for PWA install context
 const deferredPrompt = ref(null)
 const isInstalled = ref(false)
+const isIOSDevice = ref(false)
+const showIOSGuide = ref(false)
 let checkInterval = null
+
+const detectIOS = () => {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.userAgent.includes('Mac') && 'ontouchend' in document)
+}
 
 const handleInstallPrompt = (e) => {
   e.preventDefault()
@@ -16,11 +23,14 @@ const handleInstallPrompt = (e) => {
 }
 
 onMounted(() => {
+  isIOSDevice.value = detectIOS()
   window.addEventListener('beforeinstallprompt', handleInstallPrompt)
   
   // Check if current display mode is standalone (installed)
   if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
     isInstalled.value = true
+  } else if (isIOSDevice.value) {
+    showIOSGuide.value = true
   }
 
   // Check for globally captured prompt
@@ -42,8 +52,14 @@ const handleInstallClick = async () => {
     return
   }
 
+  if (isIOSDevice.value) {
+    showIOSGuide.value = true
+    uiStore.showToast('Follow the Safari steps below: Tap Share then Add to Home Screen.', 'info')
+    return
+  }
+
   if (!deferredPrompt.value) {
-    uiStore.showToast('Install feature not available on this device or already installed.', 'warning')
+    uiStore.showToast('Install feature not available on this browser or already installed.', 'warning')
     return
   }
 
@@ -107,6 +123,19 @@ const handleInstallClick = async () => {
 
       <!-- Action Area -->
       <div class="w-full space-y-4">
+        <!-- iOS Safari Step-by-Step Guide -->
+        <div
+          v-if="showIOSGuide && !isInstalled"
+          class="w-full rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 p-5 space-y-3 shadow-sm"
+        >
+          <p class="text-xs font-bold uppercase tracking-wider text-primary">Install on iPhone / iPad (Safari)</p>
+          <ol class="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
+            <li>1. Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom or top of Safari.</li>
+            <li>2. Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+            <li>3. Tap <strong>Add</strong> in the top right corner to install BlocPoint.</li>
+          </ol>
+        </div>
+
         <!-- Install Button -->
         <button
           @click="handleInstallClick"

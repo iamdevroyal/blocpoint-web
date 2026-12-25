@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import apiClient from '../api/axios'
 import { useUIStore } from '../stores/ui'
 import { useAuthStore } from '../stores/auth'
 import { normalizePhone } from '../utils/phone'
@@ -9,9 +10,19 @@ const router   = useRouter()
 const uiStore  = useUIStore()
 const authStore = useAuthStore()
 
-const step       = ref(1)
-const otpSkipped = ref(false)
-const isLoading = ref(false)
+const step        = ref(1)
+const otpSkipped  = ref(false)
+const otpRequired = ref(false)
+const isLoading   = ref(false)
+
+onMounted(async () => {
+  try {
+    const { data } = await apiClient.get('/auth/onboarding-config')
+    otpRequired.value = Boolean(data?.data?.otp_required)
+  } catch {
+    otpRequired.value = false
+  }
+})
 
 const form = ref({
   phone:        '',
@@ -33,7 +44,7 @@ const filterNumeric = (key) => {
 const buttonText = computed(() => {
   if (isLoading.value) return 'Processing...'
   switch (step.value) {
-    case 1: return 'Send OTP'
+    case 1: return otpRequired.value ? 'Send OTP' : 'Continue'
     case 2: return 'Verify OTP'
     case 3: return 'Continue'
     case 4: return 'Create Account'
