@@ -68,7 +68,7 @@ const loadStats = async () => {
       referralData.value = await mockProfileSettingsService.getReferrals()
       return
     }
-    const { data } = await apiClient.get('/agents/referrals')
+    const { data } = await apiClient.get('/user/referrals')
     referralData.value = data.data
   } catch {
     // Silently fall back — referral_code from auth store still shows
