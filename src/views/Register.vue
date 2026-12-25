@@ -1,14 +1,17 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import apiClient from '../api/axios'
 import { useUIStore } from '../stores/ui'
 import { useAuthStore } from '../stores/auth'
+import { useKeypadStore } from '../stores/keypad'
 import { normalizePhone } from '../utils/phone'
 
-const router   = useRouter()
-const uiStore  = useUIStore()
+const route     = useRoute()
+const router    = useRouter()
+const uiStore   = useUIStore()
 const authStore = useAuthStore()
+const keypad    = useKeypadStore()
 
 const step        = ref(1)
 const otpSkipped  = ref(false)
@@ -17,6 +20,13 @@ const isLoading   = ref(false)
 const pinConfirmInput = ref(null)
 
 onMounted(async () => {
+  const urlRef = route.query.ref || localStorage.getItem('bp_pending_ref')
+  if (typeof urlRef === 'string' && urlRef.trim()) {
+    const cleanRef = urlRef.trim().toUpperCase()
+    form.value.referralCode = cleanRef
+    localStorage.setItem('bp_pending_ref', cleanRef)
+  }
+
   try {
     const { data } = await apiClient.get('/auth/onboarding-config')
     otpRequired.value = Boolean(data?.data?.otp_required)
@@ -42,6 +52,7 @@ const filterNumeric = (key) => {
   form.value[key] = form.value[key].replace(/\D/g, '')
   if (key === 'pin' && form.value.pin.length === 4) {
     pinConfirmInput.value?.focus()
+    if (pinConfirmInput.value) keypad.open(pinConfirmInput.value, false)
   }
 }
 

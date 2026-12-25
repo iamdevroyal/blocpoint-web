@@ -88,14 +88,22 @@ const copyCode = () => {
   }
 }
 
+const referralLink = computed(() => {
+  if (!referralCode.value || referralCode.value === '—') {
+    return 'https://app.blocpoint.africa'
+  }
+  return `https://app.blocpoint.africa/auth/register?ref=${encodeURIComponent(referralCode.value)}`
+})
+
 /**
  * Share via the Web Share API (native sheet), falling back to WhatsApp.
  */
 const share = async () => {
-  const text = `Join me on Blocpoint and earn rewards! Use my code ${referralCode.value} to get started. ✨`
+  const link = referralLink.value
+  const text = `Join me on BlocPoint and earn rewards! Use my referral code ${referralCode.value} to sign up: ${link}`
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Join Blocpoint', text })
+      await navigator.share({ title: 'Join BlocPoint', text, url: link })
       return
     } catch {
       // Cancelled or not supported — fall through to WhatsApp
@@ -105,7 +113,7 @@ const share = async () => {
 }
 
 const shareToWhatsApp = () => {
-  const text = `Join me on Blocpoint and earn rewards! Use my code ${referralCode.value} to get started. ✨`
+  const text = `Join me on BlocPoint and earn rewards! Use my referral code ${referralCode.value} to sign up: ${referralLink.value}`
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
 }
 

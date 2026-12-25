@@ -3,18 +3,60 @@ import { onMounted, onUnmounted } from 'vue'
 import { useUIStore } from './stores/ui'
 import { useWalletStore } from './stores/wallet'
 import { useDashboardStore } from './stores/dashboard'
+import { useKeypadStore } from './stores/keypad'
 import LoadingOverlay from './components/ui/LoadingOverlay.vue'
 import ConfirmModal from './components/ui/ConfirmModal.vue'
 import OfflineOverlay from './components/ui/OfflineOverlay.vue'
 import DesktopRestriction from './components/ui/DesktopRestriction.vue'
 import IOSInstallPrompt from './components/ui/IOSInstallPrompt.vue'
+import CustomKeypad from './components/ui/CustomKeypad.vue'
 
 const ui = useUIStore()
 const walletStore = useWalletStore()
 const dashboardStore = useDashboardStore()
+const keypad = useKeypadStore()
+
+function isNumericKeypadTarget(el) {
+  if (!(el instanceof HTMLInputElement)) return false
+  if (el.disabled || el.dataset.nativeKeyboard !== undefined) return false
+  const mode = (el.getAttribute('inputmode') || '').toLowerCase()
+  const type = (el.getAttribute('type') || '').toLowerCase()
+  return mode === 'numeric' || mode === 'decimal' || type === 'tel' || type === 'number' || el.dataset.keypad !== undefined
+}
 
 onMounted(() => {
   ui.initTheme()
+
+  // Persist ?ref=... if user lands anywhere on app.blocpoint.africa with a referral code
+  const params = new URLSearchParams(window.location.search)
+  const refParam = params.get('ref')
+  if (refParam && refParam.trim()) {
+    localStorage.setItem('bp_pending_ref', refParam.trim().toUpperCase())
+  }
+
+  const handleFocusIn = (e) => {
+    const target = e.target
+    if (isNumericKeypadTarget(target)) {
+      if (target.type === 'number') target.type = 'text'
+      target.readOnly = true
+      const allowDecimal = (target.getAttribute('inputmode') || '').toLowerCase() === 'decimal' || target.dataset.decimal === 'true'
+      keypad.open(target, allowDecimal)
+    } else if (keypad.visible && !(target instanceof Element && target.closest('[data-custom-keypad]'))) {
+      keypad.close()
+    }
+  }
+
+  const handlePointerDown = (e) => {
+    if (!keypad.visible) return
+    const target = e.target
+    if (target instanceof Element && (target.closest('[data-custom-keypad]') || isNumericKeypadTarget(target))) {
+      return
+    }
+    keypad.close()
+  }
+
+  document.addEventListener('focusin', handleFocusIn)
+  document.addEventListener('pointerdown', handlePointerDown)
   // Set correct offline state immediately on boot
   ui.isOffline = !navigator.onLine
   
@@ -41,6 +83,8 @@ onMounted(() => {
   onUnmounted(() => {
     window.removeEventListener('online',  handleNetworkChange)
     window.removeEventListener('offline', handleNetworkChange)
+    document.removeEventListener('focusin', handleFocusIn)
+    document.removeEventListener('pointerdown', handlePointerDown)
   })
 })
 </script>
@@ -55,5 +99,6 @@ onMounted(() => {
     <OfflineOverlay />
     <DesktopRestriction />
     <IOSInstallPrompt />
+    <CustomKeypad />
   </div>
 </template>

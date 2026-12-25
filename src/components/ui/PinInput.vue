@@ -1,6 +1,10 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 
+import { useKeypadStore } from '../../stores/keypad'
+
+const keypad = useKeypadStore()
+
 const props = defineProps({
   length: { type: Number, default: 4 },
   label: { type: String, default: 'Enter PIN' },
@@ -26,7 +30,11 @@ const handleInput = (index, event) => {
   if (val.length > 0) {
     pin.value[index] = val.slice(-1)
     if (index < props.length - 1) {
-      inputs.value[index + 1].focus()
+      const nextEl = inputs.value[index + 1]
+      if (nextEl) {
+        nextEl.focus()
+        keypad.open(nextEl, false)
+      }
     }
   }
 
@@ -40,7 +48,11 @@ const handleInput = (index, event) => {
 
 const handleBackspace = (index, event) => {
   if (event.key === 'Backspace' && !pin.value[index] && index > 0) {
-    inputs.value[index - 1].focus()
+    const prevEl = inputs.value[index - 1]
+    if (prevEl) {
+      prevEl.focus()
+      keypad.open(prevEl, false)
+    }
   }
 }
 
