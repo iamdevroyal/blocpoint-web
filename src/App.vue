@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useUIStore } from './stores/ui'
 import { useWalletStore } from './stores/wallet'
 import { useDashboardStore } from './stores/dashboard'
@@ -12,9 +13,14 @@ import IOSInstallPrompt from './components/ui/IOSInstallPrompt.vue'
 import CustomKeypad from './components/ui/CustomKeypad.vue'
 
 const ui = useUIStore()
+const route = useRoute()
 const walletStore = useWalletStore()
 const dashboardStore = useDashboardStore()
 const keypad = useKeypadStore()
+
+watch(() => route.fullPath, () => {
+  keypad.close()
+})
 
 function isNumericKeypadTarget(el) {
   if (!(el instanceof HTMLInputElement)) return false
@@ -55,8 +61,13 @@ onMounted(() => {
     keypad.close()
   }
 
+  const handleSubmit = () => {
+    keypad.close()
+  }
+
   document.addEventListener('focusin', handleFocusIn)
   document.addEventListener('pointerdown', handlePointerDown)
+  document.addEventListener('submit', handleSubmit, true)
   // Set correct offline state immediately on boot
   ui.isOffline = !navigator.onLine
   
@@ -85,6 +96,7 @@ onMounted(() => {
     window.removeEventListener('offline', handleNetworkChange)
     document.removeEventListener('focusin', handleFocusIn)
     document.removeEventListener('pointerdown', handlePointerDown)
+    document.removeEventListener('submit', handleSubmit, true)
   })
 })
 </script>

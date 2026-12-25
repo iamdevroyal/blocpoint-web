@@ -53,6 +53,8 @@ const filterNumeric = (key) => {
   if (key === 'pin' && form.value.pin.length === 4) {
     pinConfirmInput.value?.focus()
     if (pinConfirmInput.value) keypad.open(pinConfirmInput.value, false)
+  } else if (key === 'pinConfirm' && form.value.pinConfirm.length === 4) {
+    keypad.close()
   }
 }
 

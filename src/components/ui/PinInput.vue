@@ -42,6 +42,7 @@ const handleInput = (index, event) => {
   emit('update:modelValue', currentPin)
   
   if (currentPin.length === props.length) {
+    keypad.close()
     emit('complete', currentPin)
   }
 }
@@ -68,6 +69,7 @@ const handlePaste = (event) => {
   const currentPin = pin.value.join('')
   emit('update:modelValue', currentPin)
   if (currentPin.length === props.length) {
+    keypad.close()
     emit('complete', currentPin)
   }
 }

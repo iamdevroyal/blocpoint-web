@@ -21,7 +21,10 @@ export const useKeypadStore = defineStore('keypad', {
     },
     pressKey(key) {
       const el = this.targetEl
-      if (!el) return
+      if (!el || !el.isConnected) {
+        this.close()
+        return
+      }
 
       const current = String(el.value ?? '')
       const maxLen = el.maxLength > 0 ? el.maxLength : 32
@@ -39,7 +42,10 @@ export const useKeypadStore = defineStore('keypad', {
     },
     backspace() {
       const el = this.targetEl
-      if (!el) return
+      if (!el || !el.isConnected) {
+        this.close()
+        return
+      }
 
       const current = String(el.value ?? '')
       if (current.length === 0) {
