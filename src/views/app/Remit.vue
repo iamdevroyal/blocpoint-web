@@ -157,7 +157,15 @@ const loadChannels = async (countryIso) => {
   isLoadingChannels.value = true
   try {
     const { data } = await api.get('/remittance/channels', { params: { country: countryIso } })
-    const resChannels = data?.data?.channels ?? data?.channels ?? []
+    const rawChannels = Array.isArray(data?.data) ? data.data : (data?.data?.channels ?? data?.channels ?? [])
+    const resChannels = rawChannels.map(c => {
+      const rawType = c.type ?? c.channelType ?? 'bank_transfer'
+      const mappedType = rawType === 'bank' ? 'bank_transfer' : rawType === 'momo' ? 'mobile_money' : rawType
+      return {
+        ...c,
+        type: mappedType,
+      }
+    })
     channels.value = resChannels
     
     // Default tab based on availability
@@ -187,7 +195,11 @@ const loadChannels = async (countryIso) => {
 const fetchCountries = async () => {
   try {
     const { data } = await api.get('/remittance/countries')
-    countries.value = data?.data?.countries ?? data?.countries ?? []
+    const raw = Array.isArray(data?.data) ? data.data : (data?.data?.countries ?? data?.countries ?? [])
+    countries.value = raw.map(c => ({
+      ...c,
+      iso: c.iso ?? c.code,
+    }))
   } catch (err) {
     console.error('Failed to load countries', err)
   }
@@ -203,9 +215,9 @@ const loadRate = async (currency) => {
   isLoadingRate.value = true
   try {
     const { data } = await api.get('/remittance/rates', { params: { currency } })
-    const rates = data?.data?.rates ?? data?.rates ?? []
-    const match = rates.find(r => r.currency === currency)
-    exchangeRate.value = match?.usdRate ?? match?.buy ?? 0
+    const rates = Array.isArray(data?.data) ? data.data : (data?.data?.rates ?? data?.rates ?? [])
+    const match = rates.find(r => r.currency?.toUpperCase() === currency?.toUpperCase())
+    exchangeRate.value = Number(match?.usdRate ?? match?.rate ?? match?.buy ?? 0)
   } catch {
     exchangeRate.value = 0
   } finally {
@@ -232,42 +244,38 @@ const submitOrder = async () => {
   submitError.value  = null
 
   try {
-    const channel = selectedChannel.value ?? (
-      activeTab.value === 'bank_transfer' ? bankChannels.value[0] : momoChannels.value[0]
-    )
+    const countryIso = selectedCountry.value.iso ?? selectedCountry.value.code
+    const { data } = await api.post('/remittance/quote', {
+      destination_country: countryIso,
+      currency: selectedCountry.value.currency,
+      amount: parseFloat(usdAmount.value),
+    })
 
-    const payload = {
-      channel_id:           channel.id,
-      channel_type:         activeTab.value,
-      destination_country:  selectedCountry.value.iso,
+    const q = data?.data ?? data
+    pendingOrder.value = {
+      quote_id: q.quote_id,
+      rate: String(q.rate ?? exchangeRate.value ?? '1'),
+      receive_amount: q.receive_amount,
+      fee: q.fee ?? 0,
+      send_amount: parseFloat(usdAmount.value),
+      destination_country: countryIso,
       destination_currency: selectedCountry.value.currency,
-      usd_amount:           parseFloat(usdAmount.value),
-      reason:               reason.value || 'Cross-border remittance',
-      recipient:            {
-        name:           recipient.value.name,
-        account_number: recipient.value.account_number || undefined,
-        bank_code:      recipient.value.bank_code      || undefined,
-        phone:          recipient.value.phone          || undefined,
-        network_id:     recipient.value.network_id     || channel?.network || undefined,
-      },
+      source_currency: 'USD',
     }
-
-    const { data } = await api.post('/remittance/send', payload)
-    pendingOrder.value = data?.data?.order ?? data?.order
-    expiresAt.value    = data?.data?.expires_at ?? data?.expires_at
+    expiresAt.value = null
 
     // Start 10-minute countdown
     startCountdown()
     step.value = 4   // PIN entry
     pin.value  = ['', '', '', '']
   } catch (err) {
-    submitError.value = err?.response?.data?.message ?? 'Failed to submit remittance. Please try again.'
+    submitError.value = err?.response?.data?.message ?? 'Failed to fetch remittance quote. Please try again.'
   } finally {
     isSubmitting.value = false
   }
 }
 
-// ── Step 4: Accept (Step 2 of 2-step) after PIN ───────────────────────────────
+// ── Step 4: Send remittance after PIN ─────────────────────────────────────────
 
 const acceptOrder = async () => {
   if (!pinComplete.value || isAccepting.value || !pendingOrder.value) return
@@ -275,13 +283,32 @@ const acceptOrder = async () => {
   acceptError.value = null
 
   try {
-    await api.post(`/remittance/${pendingOrder.value.id}/accept`, { pin: pin.value.join('') })
+    const channel = selectedChannel.value ?? (
+      activeTab.value === 'bank_transfer' ? bankChannels.value[0] : momoChannels.value[0]
+    )
+    const { data } = await api.post('/remittance/send', {
+      quote_id: pendingOrder.value.quote_id,
+      destination_country: pendingOrder.value.destination_country,
+      source_currency: pendingOrder.value.source_currency || 'USD',
+      destination_currency: pendingOrder.value.destination_currency,
+      send_amount: pendingOrder.value.send_amount,
+      receive_amount: pendingOrder.value.receive_amount,
+      fee: pendingOrder.value.fee ?? 0,
+      rate: String(pendingOrder.value.rate),
+      recipient_name: recipient.value.name,
+      recipient_account: recipient.value.account_number || recipient.value.phone,
+      recipient_bank: recipient.value.bank_code || recipient.value.network_id || channel?.name || activeTab.value,
+      pin: pin.value.join(''),
+    })
+    if (data?.data) {
+      pendingOrder.value = { ...pendingOrder.value, ...data.data }
+    }
     clearCountdown()
     step.value     = 5
     statusResult.value  = 'success'
     statusMessage.value = `Your remittance to ${selectedCountry.value.name} is being processed.`
   } catch (err) {
-    acceptError.value = err?.response?.data?.message ?? 'Acceptance failed. The quote may have expired. Please start again.'
+    acceptError.value = err?.response?.data?.message ?? 'Transfer failed. Please check your PIN and balance.'
     if (acceptError.value.toLowerCase().includes('expired')) {
       clearCountdown()
       quoteCountdown.value = 0

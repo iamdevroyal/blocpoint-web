@@ -1,27 +1,34 @@
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
 
+import apiClient from '../api/axios'
 import { useWalletStore } from '../stores/wallet'
 import { useSavingsStore } from '../stores/savings'
+import { useDashboardStore } from '../stores/dashboard'
 
 const router = useRouter()
 const walletStore = useWalletStore()
 const savingsStore = useSavingsStore()
+const dashboardStore = useDashboardStore()
 
 const step = ref(1) // 1: Acc No & Bank, 2: Amount & Confirm
 const accountNo = ref('')
 const selectedBank = ref(null)
 const verifiedName = ref('')
 const showBankModal = ref(false)
+const bankSearch = ref('')
+const isLoadingBanks = ref(false)
 const isSearching = ref(false)
 const amount = ref('')
 const remark = ref('')
 const showStatus = ref(false)
+const errorMessage = ref('')
+const txReference = ref('')
 
 // Added state for OPay Checkout UX & Pin
 const showCheckout = ref(false)
@@ -69,28 +76,59 @@ const handleAmountInput = (event) => {
 const pin = ref(['', '', '', ''])
 const pinInputs = ref([])
 
-const banks = [
-  { id: 1, name: 'Access Bank', logo: '🏦' },
-  { id: 2, name: 'First Bank', logo: '🏦' },
-  { id: 3, name: 'GT Bank', logo: '🏦' },
-  { id: 4, name: 'Zenith Bank', logo: '🏦' },
-  { id: 5, name: 'Wema Bank', logo: '🏦' },
-  { id: 6, name: 'Kuda Bank', logo: '🏦' },
-  { id: 7, name: 'Opay', logo: '🏦' },
-  { id: 8, name: 'Moniepoint', logo: '🏦' },
-]
+const banks = ref([])
+
+const filteredBanks = computed(() => {
+  const q = bankSearch.value.trim().toLowerCase()
+  if (!q) return banks.value
+  return banks.value.filter(b => b.name.toLowerCase().includes(q) || String(b.code).toLowerCase().includes(q))
+})
+
+const fetchBanks = async () => {
+  isLoadingBanks.value = true
+  try {
+    const res = await apiClient.get('/transfers/banks')
+    const list = res.data?.data || []
+    banks.value = list.map(b => ({
+      code: b.code,
+      name: b.name,
+      logo: '🏦',
+    }))
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Failed to load bank list.'
+  } finally {
+    isLoadingBanks.value = false
+  }
+}
+
+onMounted(() => {
+  fetchBanks()
+  if (!walletStore.wallets.length) {
+    walletStore.fetchWallets().catch(() => {})
+  }
+})
 
 // Automated Verification Watcher
-watch([accountNo, selectedBank], ([newAcc, newBank]) => {
+watch([accountNo, selectedBank], async ([newAcc, newBank]) => {
+  errorMessage.value = ''
   if (newAcc.length === 10 && newBank) {
     isSearching.value = true
     verifiedName.value = ''
-    
-    // Simulate API Verification
-    setTimeout(() => {
+    try {
+      const res = await apiClient.post('/transfers/resolve-account', {
+        bank_code: newBank.code,
+        account_number: newAcc,
+      })
+      verifiedName.value = res.data?.data?.account_name || ''
+      if (!verifiedName.value) {
+        errorMessage.value = 'Could not resolve account name.'
+      }
+    } catch (err) {
+      verifiedName.value = ''
+      errorMessage.value = err?.response?.data?.message || 'Unable to verify account details.'
+    } finally {
       isSearching.value = false
-      verifiedName.value = 'Njoku Nnaemeka Royal'
-    }, 1500)
+    }
   } else {
     verifiedName.value = ''
   }
@@ -120,14 +158,43 @@ const handleBackspace = (index, event) => {
   }
 }
 
-const processTransfer = () => {
+const processTransfer = async () => {
+  const pinCode = pin.value.join('')
+  if (pinCode.length !== 4) {
+    errorMessage.value = 'Please enter your 4-digit PIN.'
+    return
+  }
+
+  errorMessage.value = ''
   isSearching.value = true
-  setTimeout(() => {
-    isSearching.value = false
+  try {
+    const res = await apiClient.post('/transfers/bank', {
+      bank_code: selectedBank.value.code,
+      bank_name: selectedBank.value.name,
+      account_number: accountNo.value,
+      account_name: verifiedName.value,
+      currency: walletStore.activeCurrency || 'NGN',
+      amount: parseFloat(amount.value),
+      narration: remark.value || undefined,
+      pin: pinCode,
+    })
+
+    txReference.value = res.data?.data?.reference || ''
     showPin.value = false
     showCheckout.value = false
+    pin.value = ['', '', '', '']
     showStatus.value = true
-  }, 2000)
+
+    await Promise.allSettled([
+      walletStore.fetchWallets(),
+      dashboardStore.fetchDashboard(true),
+    ])
+  } catch (err) {
+    pin.value = ['', '', '', '']
+    errorMessage.value = err?.response?.data?.message || 'Bank transfer failed. Please try again.'
+  } finally {
+    isSearching.value = false
+  }
 }
 
 const goBack = () => {
@@ -155,6 +222,11 @@ const goBack = () => {
             {{ step === 1 ? '10-digit account number' : step === 2 ? 'Set amount & remark' : 'Confirm with your PIN' }}
           </p>
         </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div v-if="errorMessage" class="mx-2 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-xs font-bold text-rose-500">
+        {{ errorMessage }}
       </div>
 
       <!-- Step 1: Account & Bank -->
@@ -370,8 +442,9 @@ const goBack = () => {
               />
             </div>
 
-            <div class="w-full shrink-0">
-              <button @click="processTransfer" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[15px] font-black rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest">
+            <div class="w-full shrink-0 space-y-3">
+              <p v-if="errorMessage" class="text-center text-xs font-bold text-rose-500">{{ errorMessage }}</p>
+              <button @click="processTransfer" :disabled="isSearching" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[15px] font-black rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50">
                 Confirm Payment
               </button>
             </div>
@@ -384,16 +457,24 @@ const goBack = () => {
         <div v-if="showBankModal" class="fixed inset-0 z-[120] flex items-center justify-center p-4">
           <div class="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" @click="showBankModal = false"></div>
           <div class="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
-            <div class="p-6 border-b border-slate-100 dark:border-white/5">
+            <div class="p-6 border-b border-slate-100 dark:border-white/5 space-y-3">
               <h3 class="text-sm font-bold text-slate-800 dark:text-white uppercase tracking-widest">Select Bank</h3>
+              <input
+                v-model="bankSearch"
+                type="text"
+                placeholder="Search bank name..."
+                class="w-full h-11 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-4 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-primary"
+              />
             </div>
             <div class="max-h-[60vh] overflow-y-auto p-2">
+              <div v-if="isLoadingBanks" class="p-6 text-center text-xs font-bold text-slate-400">Loading banks...</div>
+              <div v-else-if="filteredBanks.length === 0" class="p-6 text-center text-xs font-bold text-slate-400">No banks found.</div>
               <button 
-                v-for="bank in banks" :key="bank.id"
-                @click="selectedBank = bank; showBankModal = false"
-                class="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-white/5 rounded-2xl transition-colors"
+                v-for="bank in filteredBanks" :key="bank.code"
+                @click="selectedBank = bank; showBankModal = false; bankSearch = ''"
+                class="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-white/5 rounded-2xl transition-colors text-left"
               >
-                <div class="w-10 h-10 bg-slate-100 dark:bg-white/10 rounded-xl flex items-center justify-center text-xl">{{ bank.logo }}</div>
+                <div class="w-10 h-10 bg-slate-100 dark:bg-white/10 rounded-xl flex items-center justify-center text-xl shrink-0">{{ bank.logo }}</div>
                 <span class="text-sm font-bold text-slate-800 dark:text-white">{{ bank.name }}</span>
               </button>
             </div>
@@ -404,12 +485,13 @@ const goBack = () => {
       <LoadingOverlay :show="isSearching" />
       <TransactionStatusModal 
         :show="showStatus"
-        :amount="'₦' + parseInt(amount).toLocaleString()"
-        message="Your bank transfer is being processed by the switch."
+        :amount="'₦' + (parseInt(amount, 10) || 0).toLocaleString()"
+        message="Your bank transfer has been submitted for processing."
         :details="[
-          { label: 'Recipient', value: 'Njoku Nnaemeka Royal' },
+          { label: 'Recipient', value: verifiedName },
           { label: 'Bank', value: selectedBank?.name },
-          { label: 'Acc No', value: accountNo }
+          { label: 'Acc No', value: accountNo },
+          ...(txReference ? [{ label: 'Reference', value: txReference }] : [])
         ]"
         @action="router.push('/app/dashboard')"
         @close="showStatus = false"

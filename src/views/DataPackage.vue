@@ -1,17 +1,24 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
+import apiClient from '../api/axios'
+import { useWalletStore } from '../stores/wallet'
+import { useDashboardStore } from '../stores/dashboard'
 
 const router = useRouter()
+const walletStore = useWalletStore()
+const dashboardStore = useDashboardStore()
 const step = ref(1) // 1: Details, 2: PIN
 const phone = ref('')
 const selectedPlan = ref(null)
 const selectedNetwork = ref(null)
 const isProcessing = ref(false)
 const showStatus = ref(false)
+const errorMessage = ref('')
+const txReference = ref('')
 
 const handlePhoneInput = (event) => {
   const val = event.target.value.replace(/\D/g, '')
@@ -28,14 +35,28 @@ const networks = [
   { name: '9mobile', color: 'bg-emerald-950' },
 ]
 
-const plans = [
-  { id: 1, label: '1.5GB', price: '1,000', validity: '30 Days' },
-  { id: 2, label: '3GB', price: '1,500', validity: '30 Days' },
-  { id: 3, label: '10GB', price: '3,000', validity: '30 Days' },
-  { id: 4, label: '20GB', price: '5,000', validity: '30 Days' },
-  { id: 5, label: '40GB', price: '10,000', validity: '30 Days' },
-  { id: 6, label: 'Unlimited', price: '18,000', validity: '30 Days' },
-]
+const plans = ref([])
+const isLoadingPlans = ref(false)
+
+onMounted(async () => {
+  isLoadingPlans.value = true
+  try {
+    const res = await apiClient.get('/bills/packages/data')
+    const list = res.data?.data || []
+    plans.value = list.map(p => ({
+      id: p.code,
+      code: p.code,
+      label: p.name,
+      price: Number(p.amount).toLocaleString(),
+      rawAmount: Number(p.amount),
+      validity: 'Data Bundle',
+    }))
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Failed to load data plans.'
+  } finally {
+    isLoadingPlans.value = false
+  }
+})
 
 const handlePurchaseReq = () => {
   if (!phone.value || !selectedPlan.value || !selectedNetwork.value) return
@@ -66,12 +87,36 @@ const handleBackspace = (index, event) => {
   }
 }
 
-const handlePurchase = () => {
+const handlePurchase = async () => {
+  const pinCode = pin.value.join('')
+  if (pinCode.length !== 4) {
+    errorMessage.value = 'Please enter your 4-digit PIN.'
+    return
+  }
+  errorMessage.value = ''
   isProcessing.value = true
-  setTimeout(() => {
-    isProcessing.value = false
+  try {
+    const res = await apiClient.post('/bills/pay', {
+      service: 'data',
+      package_code: selectedPlan.value.code,
+      customer_ref: phone.value,
+      currency: walletStore.activeCurrency || 'NGN',
+      amount: Number(selectedPlan.value.rawAmount ?? String(selectedPlan.value.price).replace(/,/g, '')),
+      pin: pinCode,
+    })
+    txReference.value = res.data?.data?.reference || ''
+    pin.value = ['', '', '', '']
     showStatus.value = true
-  }, 2000)
+    await Promise.allSettled([
+      walletStore.fetchWallets(),
+      dashboardStore.fetchDashboard(true),
+    ])
+  } catch (err) {
+    pin.value = ['', '', '', '']
+    errorMessage.value = err?.response?.data?.message || 'Data purchase failed. Please try again.'
+  } finally {
+    isProcessing.value = false
+  }
 }
 
 const goBack = () => {
@@ -181,9 +226,10 @@ const goBack = () => {
           />
         </div>
 
-        <button @click="handlePurchase" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest">
+        <button @click="handlePurchase" :disabled="isProcessing" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50">
           Pay ₦{{ selectedPlan?.price }}
         </button>
+        <p v-if="errorMessage" class="text-center text-xs font-bold text-rose-500">{{ errorMessage }}</p>
       </div>
 
       <LoadingOverlay :show="isProcessing" />
@@ -196,7 +242,7 @@ const goBack = () => {
           { label: 'Number', value: phone },
           { label: 'Network', value: selectedNetwork?.name },
           { label: 'Bundle', value: selectedPlan?.label },
-          { label: 'Reference', value: '#' + Math.random().toString(36).substr(2, 9).toUpperCase() }
+          ...(txReference ? [{ label: 'Reference', value: txReference }] : [])
         ]"
         @action="router.push('/app/dashboard')"
         @close="showStatus = false"

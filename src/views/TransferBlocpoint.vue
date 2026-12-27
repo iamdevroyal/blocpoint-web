@@ -1,16 +1,19 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
 
+import apiClient from '../api/axios'
 import { useWalletStore } from '../stores/wallet'
 import { useSavingsStore } from '../stores/savings'
+import { useDashboardStore } from '../stores/dashboard'
 
 const router = useRouter()
 const walletStore = useWalletStore()
 const savingsStore = useSavingsStore()
+const dashboardStore = useDashboardStore()
 
 const step = ref(1) // 1: Search, 2: Amount/Confirm
 const searchQuery = ref('')
@@ -19,6 +22,9 @@ const isSearching = ref(false)
 const amount = ref('')
 const remark = ref('')
 const showStatus = ref(false)
+const errorMessage = ref('')
+const txReference = ref('')
+const resolvedRecipient = ref(null)
 
 // OPay Checkout UX & Pin State
 const showCheckout = ref(false)
@@ -51,9 +57,8 @@ const flexBalance = computed(() => {
 })
 
 const handleSearchInput = (event) => {
-  const val = event.target.value.replace(/\D/g, '')
-  searchQuery.value = val
-  event.target.value = val
+  errorMessage.value = ''
+  searchQuery.value = event.target.value
 }
 
 const handleAmountInput = (event) => {
@@ -64,33 +69,43 @@ const handleAmountInput = (event) => {
 const pin = ref(['', '', '', ''])
 const pinInputs = ref([])
 
-const recentTransfers = [
-  { id: 1, name: 'Njoku Royal', acc: '7035148792', icon: '👤', color: 'bg-primary/10 text-primary' },
-  { id: 2, name: 'Sarah Wilson', acc: '9012345678', icon: '👤', color: 'bg-indigo-500/10 text-indigo-500' },
-  { id: 3, name: 'Dave Chappelle', acc: '8055554444', icon: '👤', color: 'bg-emerald-500/10 text-emerald-500' },
-]
-
-const favoriteTransfers = [
-  { id: 4, name: 'Emma Stone', acc: '7022223333', icon: '⭐', color: 'bg-amber-500/10 text-amber-500' },
-  { id: 5, name: 'Ryan Gosling', acc: '8099998888', icon: '⭐', color: 'bg-rose-500/10 text-rose-500' },
-]
+const recentTransfers = ref([])
+const favoriteTransfers = ref([])
 
 const displayedUsers = computed(() => {
-  return activeTab.value === 'Recents' ? recentTransfers : favoriteTransfers
+  return activeTab.value === 'Recents' ? recentTransfers.value : favoriteTransfers.value
 })
 
-const searchAccount = () => {
-  if (!searchQuery.value) return
+onMounted(() => {
+  if (!walletStore.wallets.length) {
+    walletStore.fetchWallets().catch(() => {})
+  }
+})
+
+const searchAccount = async () => {
+  const tag = searchQuery.value.trim()
+  if (!tag) return
+  errorMessage.value = ''
   isSearching.value = true
-  setTimeout(() => {
-    isSearching.value = false
+  try {
+    const res = await apiClient.get('/wallets/resolve', { params: { tag } })
+    const data = res.data?.data
+    if (!data?.wallet_tag) {
+      errorMessage.value = 'Recipient wallet not found.'
+      return
+    }
+    resolvedRecipient.value = data
     step.value = 2
-  }, 1500)
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Recipient wallet not found.'
+  } finally {
+    isSearching.value = false
+  }
 }
 
-const selectUser = (user) => {
+const selectUser = async (user) => {
   searchQuery.value = user.acc
-  step.value = 2
+  await searchAccount()
 }
 
 const confirmTransfer = () => {
@@ -123,14 +138,40 @@ const handleBackspace = (index, event) => {
   }
 }
 
-const processTransfer = () => {
+const processTransfer = async () => {
+  const pinCode = pin.value.join('')
+  if (pinCode.length !== 4) {
+    errorMessage.value = 'Please enter your 4-digit PIN.'
+    return
+  }
+
+  errorMessage.value = ''
   isSearching.value = true
-  setTimeout(() => {
-    isSearching.value = false
+  try {
+    const res = await apiClient.post('/transfers/internal', {
+      wallet_tag: resolvedRecipient.value.wallet_tag,
+      source_currency: walletStore.activeCurrency || 'NGN',
+      amount: parseFloat(amount.value),
+      narration: remark.value || undefined,
+      pin: pinCode,
+    })
+
+    txReference.value = res.data?.data?.reference || ''
     showPin.value = false
     showCheckout.value = false
+    pin.value = ['', '', '', '']
     showStatus.value = true
-  }, 2000)
+
+    await Promise.allSettled([
+      walletStore.fetchWallets(),
+      dashboardStore.fetchDashboard(true),
+    ])
+  } catch (err) {
+    pin.value = ['', '', '', '']
+    errorMessage.value = err?.response?.data?.message || 'Transfer failed. Please try again.'
+  } finally {
+    isSearching.value = false
+  }
 }
 
 const goBack = () => {
@@ -160,6 +201,11 @@ const goBack = () => {
         </div>
       </div>
 
+      <!-- Error Banner -->
+      <div v-if="errorMessage" class="mx-2 p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-xs font-bold text-rose-500">
+        {{ errorMessage }}
+      </div>
+
       <!-- Step 1: Search -->
       <div v-if="step === 1" class="space-y-6">
         <div class="px-2">
@@ -168,9 +214,7 @@ const goBack = () => {
                 v-model="searchQuery"
                 @keyup.enter="searchAccount"
                 type="text" 
-                inputmode="numeric"
-                pattern="[0-9]*"
-                placeholder="Phone No / Account No / Name"
+                placeholder="Wallet Tag (e.g. BP-NGN-...)"
                 class="w-full h-14 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl px-5 pr-14 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                 @input="handleSearchInput"
               />
@@ -195,6 +239,9 @@ const goBack = () => {
           </div>
 
           <div class="space-y-3 px-2">
+            <div v-if="displayedUsers.length === 0" class="p-6 text-center text-xs font-bold text-slate-400 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
+              Enter a Blocpoint Wallet Tag above to send money instantly for free.
+            </div>
             <button 
               v-for="user in displayedUsers" 
               :key="user.id"
@@ -219,8 +266,8 @@ const goBack = () => {
         <div class="p-5 bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-3xl flex items-center gap-4">
           <div class="w-12 h-12 bg-primary text-white rounded-2xl flex items-center justify-center text-xl">👤</div>
           <div>
-            <h4 class="text-sm font-extrabold text-slate-800 dark:text-white">Njoku Royal</h4>
-            <p class="text-[10px] font-bold text-primary uppercase tracking-widest">7035148792 • Blocpoint</p>
+            <h4 class="text-sm font-extrabold text-slate-800 dark:text-white">{{ resolvedRecipient?.recipient_name || 'Blocpoint User' }}</h4>
+            <p class="text-[10px] font-bold text-primary uppercase tracking-widest">{{ resolvedRecipient?.wallet_tag }} • {{ resolvedRecipient?.currency || 'NGN' }}</p>
           </div>
         </div>
 
@@ -382,8 +429,9 @@ const goBack = () => {
               />
             </div>
 
-            <div class="w-full shrink-0">
-              <button @click="processTransfer" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[15px] font-black rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest">
+            <div class="w-full shrink-0 space-y-3">
+              <p v-if="errorMessage" class="text-center text-xs font-bold text-rose-500">{{ errorMessage }}</p>
+              <button @click="processTransfer" :disabled="isSearching" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[15px] font-black rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50">
                 Confirm Payment
               </button>
             </div>
@@ -397,12 +445,12 @@ const goBack = () => {
       <TransactionStatusModal 
         :show="showStatus"
         type="success"
-        :amount="'₦' + parseInt(amount).toLocaleString()"
+        :amount="'₦' + (parseInt(amount, 10) || 0).toLocaleString()"
         message="Your transfer has been processed successfully. The recipient should see it in a few moments."
         :details="[
-          { label: 'Recipient', value: 'Njoku Royal' },
-          { label: 'Bank', value: 'Blocpoint Account' },
-          { label: 'Reference', value: '#' + Math.random().toString(36).substr(2, 9).toUpperCase() }
+          { label: 'Recipient', value: resolvedRecipient?.recipient_name || 'Blocpoint User' },
+          { label: 'Wallet Tag', value: resolvedRecipient?.wallet_tag || searchQuery },
+          ...(txReference ? [{ label: 'Reference', value: txReference }] : [])
         ]"
         @action="router.push('/app/dashboard')"
         @close="showStatus = false"

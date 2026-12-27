@@ -1,17 +1,24 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
+import apiClient from '../api/axios'
+import { useWalletStore } from '../stores/wallet'
+import { useDashboardStore } from '../stores/dashboard'
 
 const router = useRouter()
+const walletStore = useWalletStore()
+const dashboardStore = useDashboardStore()
 const step = ref(1) // 1: Details, 2: PIN
 const smartCard = ref('')
 const selectedProvider = ref(null)
 const selectedPlan = ref(null)
 const isProcessing = ref(false)
 const showStatus = ref(false)
+const errorMessage = ref('')
+const txReference = ref('')
 
 const handleSmartCardInput = (event) => {
   const val = event.target.value.replace(/\D/g, '')
@@ -27,12 +34,34 @@ const providers = [
   { name: 'StarTimes', icon: '📡' },
 ]
 
-const plans = [
-  { id: 1, label: 'Compact Plus', price: '12,400' },
-  { id: 2, label: 'Compact', price: '9,000' },
-  { id: 3, label: 'Confam', price: '5,300' },
-  { id: 4, label: 'Yanga', price: '3,500' },
-]
+const allPlans = ref([])
+const isLoadingPlans = ref(false)
+
+const plans = computed(() => {
+  if (!selectedProvider.value) return allPlans.value
+  const q = selectedProvider.value.name.toLowerCase()
+  const matched = allPlans.value.filter(p => p.label.toLowerCase().includes(q))
+  return matched.length ? matched : allPlans.value
+})
+
+onMounted(async () => {
+  isLoadingPlans.value = true
+  try {
+    const res = await apiClient.get('/bills/packages/cable_tv')
+    const list = res.data?.data || []
+    allPlans.value = list.map(p => ({
+      id: p.code,
+      code: p.code,
+      label: p.name,
+      price: Number(p.amount).toLocaleString(),
+      rawAmount: Number(p.amount),
+    }))
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Failed to load cable TV bouquets.'
+  } finally {
+    isLoadingPlans.value = false
+  }
+})
 
 const handlePurchaseReq = () => {
   if (!smartCard.value || !selectedProvider.value || !selectedPlan.value) return
@@ -63,12 +92,36 @@ const handleBackspace = (index, event) => {
   }
 }
 
-const handlePurchase = () => {
+const handlePurchase = async () => {
+  const pinCode = pin.value.join('')
+  if (pinCode.length !== 4) {
+    errorMessage.value = 'Please enter your 4-digit PIN.'
+    return
+  }
+  errorMessage.value = ''
   isProcessing.value = true
-  setTimeout(() => {
-    isProcessing.value = false
+  try {
+    const res = await apiClient.post('/bills/pay', {
+      service: 'cable_tv',
+      package_code: selectedPlan.value.code,
+      customer_ref: String(smartCard.value),
+      currency: walletStore.activeCurrency || 'NGN',
+      amount: Number(selectedPlan.value.rawAmount ?? String(selectedPlan.value.price).replace(/,/g, '')),
+      pin: pinCode,
+    })
+    txReference.value = res.data?.data?.reference || ''
+    pin.value = ['', '', '', '']
     showStatus.value = true
-  }, 2000)
+    await Promise.allSettled([
+      walletStore.fetchWallets(),
+      dashboardStore.fetchDashboard(true),
+    ])
+  } catch (err) {
+    pin.value = ['', '', '', '']
+    errorMessage.value = err?.response?.data?.message || 'Cable TV renewal failed. Please try again.'
+  } finally {
+    isProcessing.value = false
+  }
 }
 
 const goBack = () => {
@@ -178,9 +231,10 @@ const goBack = () => {
           />
         </div>
 
-        <button @click="handlePurchase" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest">
+        <button @click="handlePurchase" :disabled="isProcessing" class="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-2xl shadow-xl active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50">
           Complete Renewal
         </button>
+        <p v-if="errorMessage" class="text-center text-xs font-bold text-rose-500">{{ errorMessage }}</p>
       </div>
 
       <LoadingOverlay :show="isProcessing" />
@@ -193,7 +247,7 @@ const goBack = () => {
           { label: 'Smartcard', value: smartCard },
           { label: 'Provider', value: selectedProvider?.name },
           { label: 'Plan', value: selectedPlan?.label },
-          { label: 'Reference', value: '#' + Math.random().toString(36).substr(2, 9).toUpperCase() }
+          ...(txReference ? [{ label: 'Reference', value: txReference }] : [])
         ]"
         @action="router.push('/app/dashboard')"
         @close="showStatus = false"
