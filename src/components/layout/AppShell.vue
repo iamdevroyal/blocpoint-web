@@ -295,33 +295,48 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 
     <!-- Detached Glassmorphic Bottom Nav -->
     <nav
-      class="fixed bottom-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl shadow-2xl shadow-slate-200/60 dark:shadow-none px-2 py-1 flex items-center justify-around"
+      class="fixed bottom-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl shadow-2xl shadow-slate-300/60 dark:shadow-black/50 px-2 py-1 flex items-end justify-around overflow-visible"
     >
       <button
-        v-for="item in navItems"
+        v-for="(item, idx) in navItems"
         :key="item.path"
-        class="flex flex-1 flex-col items-center gap-0.5 py-1 rounded-xl transition-all active:scale-90"
+        class="relative flex flex-1 flex-col items-center gap-0.5 py-1 rounded-xl transition-all active:scale-90"
         :class="isActive(item.path) ? 'text-primary' : 'text-slate-400 dark:text-slate-500'"
         @click="go(item.path)"
       >
-        <span class="text-xl px-2 py-1 rounded-lg transition-colors" :class="isActive(item.path) ? 'bg-primary/10' : ''">
-          <template v-if="item.name === 'Home'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          </template>
-          <template v-else-if="item.name === 'Wallet'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-          </template>
-          <template v-else-if="item.name === 'Me'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </template>
-          <template v-else-if="item.name === 'Tax'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </template>
-          <template v-else-if="item.name === 'Cards'">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-          </template>
-        </span>
-        <span class="text-[10px] font-semibold tracking-tight capitalize">{{ item.name }}</span>
+        <!-- Center elevated tab (matches reference raised notch) -->
+        <template v-if="idx === 2">
+          <div class="relative -mt-6 mb-0.5 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border-t border-x border-slate-200/80 dark:border-white/10 shadow-[0_-6px_16px_-4px_rgba(15,23,42,0.08)] dark:shadow-[0_-6px_16px_-4px_rgba(0,0,0,0.45)]">
+            <div
+              class="w-11 h-11 rounded-xl flex items-center justify-center transition-all shadow-lg"
+              :class="isActive(item.path)
+                ? 'bg-primary text-white shadow-primary/35'
+                : 'bg-primary/90 text-white shadow-primary/25'"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold tracking-tight capitalize" :class="isActive(item.path) ? 'text-primary' : 'text-slate-600 dark:text-slate-300'">{{ item.name }}</span>
+        </template>
+
+        <!-- Standard nav items -->
+        <template v-else>
+          <span class="text-xl px-2 py-1 rounded-lg transition-colors" :class="isActive(item.path) ? 'bg-primary/10' : ''">
+            <template v-if="item.name === 'Home'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </template>
+            <template v-else-if="item.name === 'Wallet'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+            </template>
+            <template v-else-if="item.name === 'Me'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </template>
+            <template v-else-if="item.name === 'Cards'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            </template>
+          </span>
+          <span class="text-[10px] font-semibold tracking-tight capitalize">{{ item.name }}</span>
+        </template>
       </button>
     </nav>
   </div>
