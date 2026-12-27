@@ -53,16 +53,14 @@ const totalInterest = computed(() => {
 })
 
 /**
- * Account number derived from the agent's phone.
- * Strips +234 prefix (stored format) to produce the 10-digit local number,
- * e.g. +2348012345678 → 8012345678, or 08012345678 → 8012345678.
- * Will be replaced by the real virtual account number once bank integration is live.
+ * Provisioned virtual account number for the active wallet (never falls back to phone).
  */
 const accountNumber = computed(() => {
-  const phone = auth.user?.phone ?? ''
-  if (phone.startsWith('+234')) return phone.slice(4)          // +2348012... → 8012...
-  if (phone.startsWith('0'))   return phone.slice(1)           // 08012...   → 8012...
-  return phone || null
+  return walletStore.activeWallet?.virtual_account_number || dash.wallet?.virtual_account_number || null
+})
+
+const accountBankName = computed(() => {
+  return walletStore.activeWallet?.virtual_bank_name || dash.wallet?.virtual_bank_name || 'Blocpoint'
 })
 
 /**
@@ -197,7 +195,7 @@ onMounted(() => {
                 </template>
                 <template v-else>
                   <span class="text-[11px] font-semibold tracking-tight opacity-90 whitespace-nowrap">
-                    {{ accountNumber ?? '—' }} <span class="opacity-50">| Blocpoint</span>
+                    {{ accountNumber ?? 'Pending VA' }} <span class="opacity-50">| {{ accountBankName }}</span>
                   </span>
                   <svg v-if="accountNumber" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-50 shrink-0 group-hover/copy:opacity-100 transition-opacity"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </template>

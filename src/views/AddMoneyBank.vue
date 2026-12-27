@@ -1,19 +1,51 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
+import { useWalletStore } from '../stores/wallet'
+import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
+const walletStore = useWalletStore()
+const authStore = useAuthStore()
 const copied = ref(false)
+const isProvisioning = ref(false)
+const provisionError = ref('')
 
-const accountDetails = {
-  bank: 'Wema Bank',
-  accountNumber: '7035148792',
-  accountName: 'Njoku Royal / Blocpoint'
-}
+const ngnWallet = computed(() => {
+  return walletStore.wallets.find(w => w.currency === 'NGN') || walletStore.activeWallet
+})
+
+const accountDetails = computed(() => {
+  const fullName = authStore.user?.full_name || `${authStore.user?.first_name || ''} ${authStore.user?.last_name || ''}`.trim() || 'Blocpoint User'
+  return {
+    bank: ngnWallet.value?.virtual_bank_name || 'Pending Provisioning',
+    accountNumber: ngnWallet.value?.virtual_account_number || '',
+    accountName: `${fullName} / Blocpoint`,
+  }
+})
+
+onMounted(async () => {
+  if (!walletStore.wallets.length) {
+    await walletStore.fetchWallets().catch(() => {})
+  }
+  if (!ngnWallet.value?.virtual_account_number) {
+    isProvisioning.value = true
+    provisionError.value = ''
+    try {
+      await walletStore.createWallet('NGN')
+      await walletStore.fetchWallets()
+    } catch (err) {
+      provisionError.value = err?.response?.data?.message || 'Unable to provision virtual account right now.'
+    } finally {
+      isProvisioning.value = false
+    }
+  }
+})
 
 const copyToClipboard = () => {
-  navigator.clipboard.writeText(accountDetails.accountNumber)
+  if (!accountDetails.value.accountNumber) return
+  navigator.clipboard.writeText(accountDetails.value.accountNumber)
   copied.value = true
   setTimeout(() => (copied.value = false), 2000)
 }
@@ -45,7 +77,10 @@ const goBack = () => router.back()
               🏦
             </div>
             <h3 class="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Your Account Number</h3>
-            <div class="flex items-center justify-center gap-3">
+            <div v-if="isProvisioning" class="py-3 text-xs font-bold text-slate-400 animate-pulse">
+              Provisioning your dedicated account number...
+            </div>
+            <div v-else-if="accountDetails.accountNumber" class="flex items-center justify-center gap-3">
               <span class="text-4xl font-black text-slate-800 dark:text-white tracking-tighter">{{ accountDetails.accountNumber }}</span>
               <button 
                 @click="copyToClipboard"
@@ -54,6 +89,9 @@ const goBack = () => router.back()
                 <svg v-if="!copied" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
+            </div>
+            <div v-else class="py-2 text-xs font-bold text-amber-500">
+              {{ provisionError || 'Virtual account not yet provisioned. Complete KYC or try again shortly.' }}
             </div>
             <Transition name="fade">
               <span v-if="copied" class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest block mt-2">Copied to clipboard</span>
