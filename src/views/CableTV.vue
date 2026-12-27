@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
@@ -34,22 +34,23 @@ const providers = [
   { name: 'StarTimes', icon: '📡' },
 ]
 
-const allPlans = ref([])
+const plans = ref([])
 const isLoadingPlans = ref(false)
 
-const plans = computed(() => {
-  if (!selectedProvider.value) return allPlans.value
-  const q = selectedProvider.value.name.toLowerCase()
-  const matched = allPlans.value.filter(p => p.label.toLowerCase().includes(q))
-  return matched.length ? matched : allPlans.value
-})
-
-onMounted(async () => {
+const fetchBouquets = async (providerName) => {
+  if (!providerName) {
+    plans.value = []
+    return
+  }
   isLoadingPlans.value = true
+  selectedPlan.value = null
+  errorMessage.value = ''
   try {
-    const res = await apiClient.get('/bills/packages/cable_tv')
+    const res = await apiClient.get('/bills/packages/cable_tv', {
+      params: { provider: providerName.toLowerCase() },
+    })
     const list = res.data?.data || []
-    allPlans.value = list.map(p => ({
+    plans.value = list.map(p => ({
       id: p.code,
       code: p.code,
       label: p.name,
@@ -57,10 +58,16 @@ onMounted(async () => {
       rawAmount: Number(p.amount),
     }))
   } catch (err) {
+    plans.value = []
     errorMessage.value = err?.response?.data?.message || 'Failed to load cable TV bouquets.'
   } finally {
     isLoadingPlans.value = false
   }
+}
+
+watch(selectedProvider, (prov) => {
+  if (prov?.name) fetchBouquets(prov.name)
+  else plans.value = []
 })
 
 const handlePurchaseReq = () => {
@@ -182,7 +189,16 @@ const goBack = () => {
         <!-- Plan Selection -->
         <div class="space-y-4">
           <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block px-1">Choose Plan</label>
-          <div class="space-y-3">
+          <div v-if="!selectedProvider" class="p-6 text-center text-xs font-bold text-slate-400 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
+            Select a Cable TV provider above to load available bouquets.
+          </div>
+          <div v-else-if="isLoadingPlans" class="p-6 text-center text-xs font-bold text-slate-400">
+            Loading {{ selectedProvider.name }} bouquets...
+          </div>
+          <div v-else-if="plans.length === 0" class="p-6 text-center text-xs font-bold text-slate-400">
+            No bouquets available for {{ selectedProvider.name }}.
+          </div>
+          <div v-else class="space-y-3">
             <button 
               v-for="plan in plans" :key="plan.id"
               @click="selectedPlan = plan"

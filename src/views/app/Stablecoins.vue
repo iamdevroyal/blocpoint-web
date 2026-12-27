@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import apiClient from '../../api/axios'
 import AppShell from '../../components/layout/AppShell.vue'
 import StablecoinPurchaseModal from '../../components/ui/StablecoinPurchaseModal.vue'
 import StablecoinOrderModal from '../../components/ui/StablecoinOrderModal.vue'
@@ -12,19 +13,61 @@ const tradeSide = ref('buy')
 const selectedCard = ref(null)
 const selectedOrder = ref(null)
 
-const coins = [
-  { id: 'usdt', name: 'Tether USD', symbol: 'USDT', icon: '🟢', buyRate: 1450, sellRate: 1410, color: 'emerald' },
-  { id: 'usdc', name: 'USD Coin', symbol: 'USDC', icon: '🔵', buyRate: 1445, sellRate: 1405, color: 'blue' },
-  { id: 'pyusd', name: 'PayPal USD', symbol: 'PYUSD', icon: '🅿️', buyRate: 1455, sellRate: 1415, color: 'indigo' },
-  { id: 'dai', name: 'DAI Stablecoin', symbol: 'DAI', icon: '🟡', buyRate: 1448, sellRate: 1408, color: 'amber' },
-  { id: 'busd', name: 'Binance USD', symbol: 'BUSD', icon: '🔸', buyRate: 1442, sellRate: 1402, color: 'yellow' }
-]
+const ASSET_META = {
+  USDT: { id: 'usdt', icon: '🟢', color: 'emerald' },
+  USDC: { id: 'usdc', icon: '🔵', color: 'blue' },
+  PYUSD: { id: 'pyusd', icon: '🅿️', color: 'indigo' },
+}
 
-const recentOrders = [
-  { id: 1, type: 'Buy', coin: 'USDT', amount: 725000, date: 'Feb 24, 2026', status: 'Completed' },
-  { id: 2, type: 'Sell', coin: 'USDT', amount: 350000, date: 'Feb 22, 2026', status: 'Completed' },
-  { id: 3, type: 'Buy', coin: 'USDC', amount: 150000, date: 'Feb 20, 2026', status: 'Completed' }
-]
+const coins = ref([
+  { id: 'usdt', name: 'Tether USD', symbol: 'USDT', icon: '🟢', buyRate: 1620, sellRate: 1590, color: 'emerald' },
+  { id: 'usdc', name: 'USD Coin', symbol: 'USDC', icon: '🔵', buyRate: 1620, sellRate: 1590, color: 'blue' },
+  { id: 'pyusd', name: 'PayPal USD', symbol: 'PYUSD', icon: '🅿️', buyRate: 1620, sellRate: 1590, color: 'indigo' },
+])
+
+const recentOrders = ref([])
+
+const loadStablecoins = async () => {
+  const [assetsRes, ordersRes, quoteRes] = await Promise.allSettled([
+    apiClient.get('/stablecoins/assets'),
+    apiClient.get('/stablecoins/orders'),
+    apiClient.get('/conversions/quote', { params: { from: 'USD', to: 'NGN', amount: 1 } }),
+  ])
+
+  const usdRate = quoteRes.status === 'fulfilled'
+    ? Number(quoteRes.value.data?.data?.rate || 1620)
+    : 1620
+
+  if (assetsRes.status === 'fulfilled' && Array.isArray(assetsRes.value.data?.data)) {
+    coins.value = assetsRes.value.data.data.map((a) => {
+      const meta = ASSET_META[a.asset] || { id: a.asset.toLowerCase(), icon: '🪙', color: 'emerald' }
+      return {
+        id: meta.id,
+        name: a.name,
+        symbol: a.asset,
+        networks: a.networks || [],
+        icon: meta.icon,
+        buyRate: Math.round(usdRate),
+        sellRate: Math.round(usdRate * 0.985),
+        color: meta.color,
+      }
+    })
+  }
+
+  if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data?.data)) {
+    recentOrders.value = ordersRes.value.data.data.map((o) => ({
+      id: o.id,
+      type: o.side === 'sell' ? 'Sell' : 'Buy',
+      coin: o.asset,
+      amount: Number(o.amount || 0),
+      date: new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      status: o.status ? o.status.charAt(0).toUpperCase() + o.status.slice(1) : 'Completed',
+      reference: o.reference,
+    }))
+  }
+}
+
+onMounted(loadStablecoins)
 
 const openTrade = (coin, side) => {
   selectedCard.value = coin

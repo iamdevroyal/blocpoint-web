@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
@@ -7,6 +7,7 @@ import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
 import apiClient from '../api/axios'
 import { useWalletStore } from '../stores/wallet'
 import { useDashboardStore } from '../stores/dashboard'
+import { detectNgNetwork } from '../utils/phone'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -20,10 +21,28 @@ const showStatus = ref(false)
 const errorMessage = ref('')
 const txReference = ref('')
 
+const manualNetworkOverride = ref(false)
+
 const handlePhoneInput = (event) => {
   const val = event.target.value.replace(/\D/g, '')
   phone.value = val
   event.target.value = val
+  if (val.length < 4) {
+    manualNetworkOverride.value = false
+    return
+  }
+  if (!manualNetworkOverride.value) {
+    const detected = detectNgNetwork(val)
+    if (detected) {
+      const match = networks.find(n => n.name === detected)
+      if (match) selectedNetwork.value = match
+    }
+  }
+}
+
+const selectNetwork = (network) => {
+  selectedNetwork.value = network
+  manualNetworkOverride.value = true
 }
 const pin = ref(['', '', '', ''])
 const pinInputs = ref([])
@@ -38,10 +57,18 @@ const networks = [
 const plans = ref([])
 const isLoadingPlans = ref(false)
 
-onMounted(async () => {
+const fetchPlans = async (networkName) => {
+  if (!networkName) {
+    plans.value = []
+    return
+  }
   isLoadingPlans.value = true
+  selectedPlan.value = null
+  errorMessage.value = ''
   try {
-    const res = await apiClient.get('/bills/packages/data')
+    const res = await apiClient.get('/bills/packages/data', {
+      params: { provider: networkName.toLowerCase() },
+    })
     const list = res.data?.data || []
     plans.value = list.map(p => ({
       id: p.code,
@@ -49,13 +76,19 @@ onMounted(async () => {
       label: p.name,
       price: Number(p.amount).toLocaleString(),
       rawAmount: Number(p.amount),
-      validity: 'Data Bundle',
+      validity: `${networkName} Data`,
     }))
   } catch (err) {
+    plans.value = []
     errorMessage.value = err?.response?.data?.message || 'Failed to load data plans.'
   } finally {
     isLoadingPlans.value = false
   }
+}
+
+watch(selectedNetwork, (net) => {
+  if (net?.name) fetchPlans(net.name)
+  else plans.value = []
 })
 
 const handlePurchaseReq = () => {
@@ -151,7 +184,7 @@ const goBack = () => {
             <button 
               v-for="network in networks" 
               :key="network.name" 
-              @click="selectedNetwork = network"
+              @click="selectNetwork(network)"
               class="flex flex-col items-center gap-2 group"
             >
               <div class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border-2 flex items-center justify-center p-3 shadow-sm group-active:scale-90 transition-all relative overflow-hidden"
@@ -167,7 +200,16 @@ const goBack = () => {
         <!-- Plan Selection -->
         <div class="space-y-4">
           <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block px-1">Select Bundle</label>
-          <div class="grid grid-cols-2 gap-4">
+          <div v-if="!selectedNetwork" class="p-6 text-center text-xs font-bold text-slate-400 bg-white/40 dark:bg-slate-900/40 rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
+            Select a network or enter a phone number to load data bundles.
+          </div>
+          <div v-else-if="isLoadingPlans" class="p-6 text-center text-xs font-bold text-slate-400">
+            Loading {{ selectedNetwork.name }} bundles...
+          </div>
+          <div v-else-if="plans.length === 0" class="p-6 text-center text-xs font-bold text-slate-400">
+            No bundles available for {{ selectedNetwork.name }}.
+          </div>
+          <div v-else class="grid grid-cols-2 gap-4">
             <button 
               v-for="plan in plans" :key="plan.id"
               @click="selectedPlan = plan"

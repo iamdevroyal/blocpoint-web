@@ -1,13 +1,16 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useUIStore } from '../../stores/ui'
+import apiClient from '../../api/axios'
 import AppShell from '../../components/layout/AppShell.vue'
 
-const currentLevel = ref(1) // Start at Level 1 for demo
+const currentLevel = ref(1)
 const showUpgradeFlow = ref(false)
 const upgradeStep = ref(1)
 const isProcessing = ref(false)
+const kycError = ref('')
 const bvn = ref('')
+const nin = ref('')
 
 // Verification Assets
 const idDocument = ref(null)
@@ -31,6 +34,18 @@ const handleFileUpload = (e) => {
 }
 
 const uiStore = useUIStore()
+
+onMounted(async () => {
+  try {
+    const res = await apiClient.get('/kyc/status')
+    const data = res.data?.data
+    if (data?.tier_level) {
+      currentLevel.value = Number(data.tier_level)
+    }
+  } catch {
+    // Keep default tier 1 if status endpoint is unavailable
+  }
+})
 
 const startCamera = async () => {
   try {
@@ -99,32 +114,60 @@ const startUpgrade = () => {
   showUpgradeFlow.value = true
 }
 
-const processUpgrade = () => {
-  isProcessing.value = true
-  // Simulate verification delay
-  setTimeout(() => {
-    isProcessing.value = false
-    if (nextLevel.value === 2) {
-      if (upgradeStep.value < 2) {
-        upgradeStep.value++
-      } else {
-        completeUpgrade()
+const processUpgrade = async () => {
+  kycError.value = ''
+  if (nextLevel.value === 2) {
+    if (upgradeStep.value < 2) {
+      if (bvn.value.length !== 11) {
+        kycError.value = 'Please enter a valid 11-digit BVN.'
+        return
       }
-    } else {
-      // Level 3 logic
-      if (upgradeStep.value < 2) {
-        upgradeStep.value++
-      } else {
-        completeUpgrade()
-      }
+      upgradeStep.value++
+      return
     }
-  }, 2000)
-}
-
-const completeUpgrade = () => {
-  currentLevel.value++
-  showUpgradeFlow.value = false
-  stopCamera()
+    isProcessing.value = true
+    try {
+      const res = await apiClient.post('/kyc/verify', {
+        doc_type: 'bvn',
+        doc_number: bvn.value,
+      })
+      if (res.data?.data?.tier_level) {
+        currentLevel.value = Number(res.data.data.tier_level)
+      } else {
+        currentLevel.value = 2
+      }
+      showUpgradeFlow.value = false
+      stopCamera()
+    } catch (err) {
+      kycError.value = err?.response?.data?.message || 'BVN verification failed. Please check and try again.'
+    } finally {
+      isProcessing.value = false
+    }
+  } else {
+    if (upgradeStep.value < 2) {
+      upgradeStep.value++
+      return
+    }
+    isProcessing.value = true
+    try {
+      const docNum = nin.value || bvn.value || 'PASS-VERIFIED'
+      const res = await apiClient.post('/kyc/verify', {
+        doc_type: nin.value ? 'nin' : 'passport',
+        doc_number: docNum,
+      })
+      if (res.data?.data?.tier_level) {
+        currentLevel.value = Number(res.data.data.tier_level)
+      } else {
+        currentLevel.value = 3
+      }
+      showUpgradeFlow.value = false
+      stopCamera()
+    } catch (err) {
+      kycError.value = err?.response?.data?.message || 'Identity verification failed. Please try again.'
+    } finally {
+      isProcessing.value = false
+    }
+  }
 }
 
 // Ensure camera stops when closing modal
@@ -332,6 +375,8 @@ watch(showUpgradeFlow, (val) => {
                   </div>
                 </div>
               </template>
+
+              <p v-if="kycError" class="text-center text-xs font-bold text-rose-500">{{ kycError }}</p>
 
               <!-- Action Button -->
               <button 

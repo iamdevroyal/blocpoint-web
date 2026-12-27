@@ -7,6 +7,7 @@ import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
 import apiClient from '../api/axios'
 import { useWalletStore } from '../stores/wallet'
 import { useDashboardStore } from '../stores/dashboard'
+import { detectNgNetwork } from '../utils/phone'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -20,10 +21,28 @@ const showStatus = ref(false)
 const errorMessage = ref('')
 const txReference = ref('')
 
+const manualNetworkOverride = ref(false)
+
 const handlePhoneInput = (event) => {
   const val = event.target.value.replace(/\D/g, '')
   phone.value = val
   event.target.value = val
+  if (val.length < 4) {
+    manualNetworkOverride.value = false
+    return
+  }
+  if (!manualNetworkOverride.value) {
+    const detected = detectNgNetwork(val)
+    if (detected) {
+      const match = networks.find(n => n.name === detected)
+      if (match) selectedNetwork.value = match
+    }
+  }
+}
+
+const selectNetwork = (network) => {
+  selectedNetwork.value = network
+  manualNetworkOverride.value = true
 }
 
 const handleAmountInput = (event) => {
@@ -134,7 +153,7 @@ const goBack = () => {
             <button 
               v-for="network in networks" 
               :key="network.name" 
-              @click="selectedNetwork = network"
+              @click="selectNetwork(network)"
               class="flex flex-col items-center gap-2 group"
             >
               <div class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border-2 flex items-center justify-center p-3 shadow-sm group-active:scale-90 transition-all relative overflow-hidden"

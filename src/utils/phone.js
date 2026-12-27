@@ -43,3 +43,42 @@ export function normalizePhone(raw) {
     // Fallback — return as-is with + if it starts with 234
     return digits.startsWith('234') ? `+${digits}` : raw
 }
+
+const NG_PREFIX_MAP = {
+    MTN: [
+        '0803', '0806', '0703', '0706', '0810', '0813', '0814', '0816',
+        '0903', '0906', '0913', '0916', '07025', '07026', '0704',
+    ],
+    Airtel: [
+        '0802', '0808', '0708', '0812', '0701', '0901', '0902', '0904',
+        '0907', '0912', '0911',
+    ],
+    Glo: [
+        '0805', '0807', '0705', '0811', '0815', '0905', '0915',
+    ],
+    '9mobile': [
+        '0809', '0817', '0818', '0909', '0908',
+    ],
+}
+
+/**
+ * Detects a Nigerian mobile network name ('MTN' | 'Airtel' | 'Glo' | '9mobile' | null)
+ * from a partial or full phone number.
+ */
+export function detectNgNetwork(raw) {
+    if (!raw) return null
+    let digits = String(raw).replace(/\D/g, '')
+    if (digits.startsWith('234') && digits.length >= 6) {
+        digits = '0' + digits.slice(3)
+    } else if (/^[789]/.test(digits) && digits.length >= 3) {
+        digits = '0' + digits
+    }
+    if (digits.length < 4) return null
+
+    for (const [network, prefixes] of Object.entries(NG_PREFIX_MAP)) {
+        for (const p of prefixes) {
+            if (digits.startsWith(p)) return network
+        }
+    }
+    return null
+}
