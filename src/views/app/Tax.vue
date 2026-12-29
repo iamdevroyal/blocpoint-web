@@ -118,14 +118,18 @@ onMounted(() => {
         <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Upcoming Obligations</h3>
         <ul class="space-y-4">
           <li class="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/5">
-            <div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-xs">🔔</div>
+            <div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center">
+              <img src="/icons/3d/bell.png" alt="Reminder" class="w-5 h-5 object-contain" />
+            </div>
             <p class="text-[11px] font-medium text-slate-300">
               Monthly Tax Remittance Due In
               <span class="text-white font-bold">{{ daysUntilMonthEnd }} Days</span>
             </p>
           </li>
           <li class="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/5">
-            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs">⚙️</div>
+            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <img src="/icons/3d/settings.png" alt="Settings" class="w-5 h-5 object-contain" />
+            </div>
             <p class="text-[11px] font-medium text-slate-300">
               Auto-Remittance Status:
               <span

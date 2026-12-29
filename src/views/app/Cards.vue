@@ -304,7 +304,9 @@ onMounted(async () => {
 
         <!-- Empty state -->
         <div v-else-if="!cardStore.loading && myCards.length === 0" class="flex flex-col items-center gap-4 py-12 text-center">
-          <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-3xl">💳</div>
+          <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center p-2">
+            <img src="/icons/3d/cards.png" alt="Cards" class="w-full h-full object-contain drop-shadow-sm" />
+          </div>
           <div>
             <p class="font-black text-slate-800 dark:text-white">{{ cardStore.error || 'No cards yet' }}</p>
             <p class="text-xs text-slate-400 mt-1">{{ cardStore.error ? 'KYC verification is required to issue virtual cards.' : 'Apply for your first virtual card' }}</p>
@@ -319,7 +321,9 @@ onMounted(async () => {
             <div class="h-[220px] rounded-[2.5rem] p-7 text-white flex flex-col justify-between relative overflow-hidden shadow-2xl transition-transform active:scale-[0.98] bg-gradient-to-br from-slate-800 to-slate-900">
                 <!-- Frozen Overlay -->
                 <div v-if="card.is_frozen" class="absolute inset-0 bg-slate-900/80 backdrop-blur-md z-20 flex flex-col items-center justify-center gap-3">
-                    <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-3xl shadow-inner border border-white/5">🔒</div>
+                    <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center p-2 shadow-inner border border-white/5">
+                      <img src="/icons/3d/security.png" alt="Frozen" class="w-full h-full object-contain drop-shadow-sm" />
+                    </div>
                     <p class="text-[11px] font-black uppercase tracking-[0.2em] text-white/90">Card Frozen</p>
                 </div>
                 <!-- Fraud flag -->

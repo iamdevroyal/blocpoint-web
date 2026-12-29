@@ -488,7 +488,7 @@ onMounted(() => {
             <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-bold uppercase tracking-wider">Business Mode</span>
           </div>
           <div class="grid grid-cols-4 gap-3 px-1">
-            <button @click="go('/app/wallet')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+            <button @click="go('/app/business/link')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
               <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
                 <img src="/icons/3d/link.png" alt="Link" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
@@ -502,14 +502,14 @@ onMounted(() => {
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">SoftPOS</span>
             </button>
 
-            <button @click="go('/app/transactions')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+            <button @click="go('/app/business/invoices')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
               <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
                 <img src="/icons/3d/invoices.png" alt="Invoices" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Invoices</span>
             </button>
 
-            <button @click="go('/app/tax')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+            <button @click="go('/app/business/analytics')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
               <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
                 <img src="/icons/3d/analytics.png" alt="Analytics" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>

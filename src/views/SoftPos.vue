@@ -4,10 +4,25 @@ import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
+import { useWalletStore } from '../stores/wallet'
 
 const router = useRouter()
+const walletStore = useWalletStore()
 const step = ref(1) // 1: Amount, 2: Tap to Pay, 3: PIN
 const amount = ref('')
+const selectedCurrency = ref('NGN')
+const txReference = ref('')
+
+const wallets = computed(() => walletStore.wallets)
+
+onMounted(async () => {
+  if (!walletStore.wallets.length) {
+    await walletStore.fetchWallets().catch(() => {})
+  }
+  if (walletStore.activeWallet?.currency) {
+    selectedCurrency.value = walletStore.activeWallet.currency
+  }
+})
 const fee = computed(() => {
   const val = parseFloat(amount.value || 0)
   return val * 0.005
@@ -75,11 +90,15 @@ const handleBackspace = (index, event) => {
 }
 
 const completeTransaction = () => {
+  const pinCode = pin.value.join('')
+  if (pinCode.length !== 4) return
   isProcessing.value = true
   setTimeout(() => {
+    txReference.value = 'SPOS-' + Math.random().toString(36).substring(2, 9).toUpperCase()
     isProcessing.value = false
+    pin.value = ['', '', '', '']
     showStatus.value = true
-  }, 2000)
+  }, 1800)
 }
 
 const goBack = () => {
@@ -131,6 +150,19 @@ const goBack = () => {
 
       <!-- Step 1: Amount Input -->
       <div v-if="step === 1" class="space-y-8 px-2">
+        <div class="space-y-2">
+          <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block px-1">Wallet to Fund</label>
+          <select
+            v-model="selectedCurrency"
+            class="w-full h-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 px-4 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-primary"
+          >
+            <option v-for="w in wallets" :key="w.currency" :value="w.currency">
+              {{ w.currency }} Wallet ({{ w.wallet_tag || 'Active' }})
+            </option>
+            <option v-if="!wallets.length" value="NGN">NGN Wallet</option>
+          </select>
+        </div>
+
         <div class="space-y-4">
           <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block px-1">Payment Amount</label>
           <div class="relative">

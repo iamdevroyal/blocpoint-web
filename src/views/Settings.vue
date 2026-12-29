@@ -72,25 +72,25 @@ const settingsGroups = computed(() => [
   {
     title: 'Account & Security',
     items: [
-      { id: 'security', name: 'Security & Access', icon: '🔐', desc: 'PIN, Biometrics, Reset POS PIN', path: '/app/settings/security' },
-      { id: 'limits', name: 'Transaction Limits', icon: '📊', desc: 'Manage spending & daily limits', path: '/app/settings/limits' },
-      { id: 'kyc', name: `Account Tier (Level ${userTierLevel.value})`, icon: '🛡️', desc: 'Upgrade for higher limits', path: '/app/settings/kyc' },
-      { id: 'tax', name: 'Tax Compliance', icon: '📝', desc: 'TIN & Auto-Remittance', path: '/app/settings/tax' },
+      { id: 'security', name: 'Security & Access', icon: '/icons/3d/security.png', desc: 'PIN, Biometrics, Reset POS PIN', path: '/app/settings/security' },
+      { id: 'limits', name: 'Transaction Limits', icon: '/icons/3d/analytics.png', desc: 'Manage spending & daily limits', path: '/app/settings/limits' },
+      { id: 'kyc', name: `Account Tier (Level ${userTierLevel.value})`, icon: '/icons/3d/kyc.png', desc: 'Upgrade for higher limits', path: '/app/settings/kyc' },
+      { id: 'tax', name: 'Tax Compliance', icon: '/icons/3d/tax.png', desc: 'TIN & Auto-Remittance', path: '/app/settings/tax' },
     ]
   },
   {
     title: 'Preferences',
     items: [
-      { id: 'notifications', name: 'Notifications', icon: '🔔', desc: 'Alerts, Emails, Push Preferences', path: '/app/settings/notifications' },
-      { id: 'darkmode', name: 'Dark Mode', icon: '🌓', toggle: ref(uiStore.isDark), action: () => uiStore.toggleTheme() },
-      { id: 'language', name: 'Language', icon: '🌍', value: 'English' },
+      { id: 'notifications', name: 'Notifications', icon: '/icons/3d/bell.png', desc: 'Alerts, Emails, Push Preferences', path: '/app/settings/notifications' },
+      { id: 'darkmode', name: 'Dark Mode', icon: '/icons/3d/theme.png', toggle: ref(uiStore.isDark), action: () => uiStore.toggleTheme() },
+      { id: 'language', name: 'Language', icon: '/icons/3d/remit.png', value: 'English' },
     ]
   },
   {
     title: 'Support',
     items: [
-      { id: 'help', name: 'Help Center', icon: '📖', desc: 'FAQ & Platform Guide', path: '/app/help-center' },
-      { id: 'contact', name: 'Contact Support', icon: '🎧', desc: '24/7 Human Assistance', path: '/app/support' },
+      { id: 'help', name: 'Help Center', icon: '/icons/3d/help.png', desc: 'FAQ & Platform Guide', path: '/app/help-center' },
+      { id: 'contact', name: 'Contact Support', icon: '/icons/3d/support.png', desc: '24/7 Human Assistance', path: '/app/support' },
     ]
   }
 ])
@@ -106,7 +106,9 @@ const go = (path) => {
       <!-- Profile Summary -->
       <div class="px-2">
         <div class="p-6 bg-gradient-to-br from-slate-800 to-slate-950 rounded-[2.5rem] border border-white/5 shadow-2xl flex items-center gap-5">
-          <div class="w-16 h-16 rounded-full bg-primary/20 border-2 border-primary/30 flex items-center justify-center text-2xl shadow-inner">🤴</div>
+          <div class="w-16 h-16 rounded-full bg-primary/20 border-2 border-primary/30 flex items-center justify-center shadow-inner">
+            <img src="/icons/3d/profile.png" alt="Profile" class="w-10 h-10 object-contain" />
+          </div>
           <div class="space-y-1">
             <h2 class="text-lg font-bold text-white tracking-tight">{{ userDisplayName }}</h2>
             <div class="flex items-center gap-2">
@@ -126,8 +128,8 @@ const go = (path) => {
             @click="item.path ? go(item.path) : (item.action ? item.action() : null)"
           >
             <div class="flex items-center gap-4">
-              <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-xl shadow-sm border border-black/5 dark:border-white/5 group-hover:scale-110 transition-transform">
-                {{ item.icon }}
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center shadow-sm border border-black/5 dark:border-white/5 group-hover:scale-110 transition-transform">
+                <img :src="item.icon" :alt="item.name" class="w-7 h-7 object-contain" />
               </div>
               <div class="space-y-0.5">
                 <span class="text-[13px] font-bold text-slate-800 dark:text-white tracking-tight">{{ item.name }}</span>
