@@ -5,9 +5,12 @@ import AppShell from '../components/layout/AppShell.vue'
 import LoadingOverlay from '../components/ui/LoadingOverlay.vue'
 import TransactionStatusModal from '../components/ui/TransactionStatusModal.vue'
 import { useWalletStore } from '../stores/wallet'
+import { useUIStore } from '../stores/ui'
+import apiClient from '../api/axios'
 
 const router = useRouter()
 const walletStore = useWalletStore()
+const uiStore = useUIStore()
 const step = ref(1) // 1: Amount, 2: Tap to Pay, 3: PIN
 const amount = ref('')
 const selectedCurrency = ref('NGN')
@@ -22,6 +25,18 @@ onMounted(async () => {
   if (walletStore.activeWallet?.currency) {
     selectedCurrency.value = walletStore.activeWallet.currency
   }
+  try {
+    const res = await apiClient.get('/business/softpos/status')
+    const nets = res.data?.data?.networks
+    if (Array.isArray(nets) && nets.length) {
+      banksNetwork.value = nets.map((n) => ({
+        ...n,
+        color: n.status === 'High' ? 'text-emerald-500' : n.status === 'Medium' ? 'text-amber-500' : 'text-rose-500',
+      }))
+    }
+  } catch {
+    // Keep default network list
+  }
 })
 const fee = computed(() => {
   const val = parseFloat(amount.value || 0)
@@ -33,7 +48,7 @@ const pin = ref(['', '', '', ''])
 const pinInputs = ref([])
 const showNetwork = ref(false)
 
-const banksNetwork = [
+const banksNetwork = ref([
   { name: 'GTBank', status: 'High', strength: 95, color: 'text-emerald-500' },
   { name: 'Zenith', status: 'High', strength: 90, color: 'text-emerald-500' },
   { name: 'UBA', status: 'Medium', strength: 65, color: 'text-amber-500' },
@@ -44,7 +59,7 @@ const banksNetwork = [
   { name: 'Moniepoint', status: 'High', strength: 97, color: 'text-emerald-500' },
   { name: 'Fidelity', status: 'Medium', strength: 70, color: 'text-amber-500' },
   { name: 'Palmpay', status: 'High', strength: 94, color: 'text-emerald-500' }
-]
+])
 
 const handleAmountInput = (event) => {
   const val = event.target.value.replace(/\D/g, '')
@@ -89,16 +104,31 @@ const handleBackspace = (index, event) => {
   }
 }
 
-const completeTransaction = () => {
+const completeTransaction = async () => {
   const pinCode = pin.value.join('')
   if (pinCode.length !== 4) return
   isProcessing.value = true
-  setTimeout(() => {
-    txReference.value = 'SPOS-' + Math.random().toString(36).substring(2, 9).toUpperCase()
-    isProcessing.value = false
+  try {
+    const idempKey = `spos-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const res = await apiClient.post(
+      '/business/softpos/charge',
+      {
+        currency: selectedCurrency.value,
+        amount: Number(amount.value),
+        pin: pinCode,
+      },
+      { headers: { 'Idempotency-Key': idempKey } }
+    )
+    txReference.value = res.data?.data?.reference || 'SPOS-' + Math.random().toString(36).substring(2, 9).toUpperCase()
     pin.value = ['', '', '', '']
+    await walletStore.fetchWallets().catch(() => {})
     showStatus.value = true
-  }, 1800)
+  } catch (err) {
+    pin.value = ['', '', '', '']
+    uiStore.showToast(err?.response?.data?.message || 'SoftPOS charge failed. Please try again.', 'error')
+  } finally {
+    isProcessing.value = false
+  }
 }
 
 const goBack = () => {

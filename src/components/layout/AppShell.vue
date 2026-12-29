@@ -60,6 +60,23 @@ const navItems = [
 ]
 
 const isActive = (path) => route.path.startsWith(path)
+const isSupportOpen = computed(() => route.path === '/app/support' || route.path === '/app/help-center')
+
+const toggleSupport = () => {
+  showNotifications.value = false
+  showUserDropdown.value  = false
+  showModePopover.value   = false
+  if (isSupportOpen.value) {
+    if (window.history.length > 1) {
+      router.back()
+    } else {
+      router.push('/app/dashboard')
+    }
+  } else {
+    router.push('/app/support')
+  }
+}
+
 const go = (path) => {
   router.push(path)
   showNotifications.value = false
@@ -221,7 +238,12 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             </button>
             <div class="h-px bg-slate-100 dark:bg-white/5 my-1 mx-2"></div>
             <button @click.stop="handleLogout" class="w-full flex items-center gap-3 px-3 py-2.5 text-[10px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors">
-              <span class="text-lg">🚪</span> Logout
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              Logout
             </button>
           </div>
         </Transition>
@@ -231,9 +253,10 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       <div class="flex items-center gap-2" ref="notificationRef">
         <!-- Support -->
         <button
-          @click="go('/app/support')"
+          @click="toggleSupport"
           aria-label="Support"
           class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
+          :class="{ 'bg-primary/10 ring-1 ring-primary/30': isSupportOpen }"
         >
           <img src="/icons/3d/support.png" alt="Support" class="w-6 h-6 object-contain drop-shadow-sm" />
         </button>

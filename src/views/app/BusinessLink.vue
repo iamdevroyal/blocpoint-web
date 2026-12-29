@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import AppShell from '../../components/layout/AppShell.vue'
 import { useWalletStore } from '../../stores/wallet'
 import { useAuthStore } from '../../stores/auth'
+import apiClient from '../../api/axios'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -16,11 +17,22 @@ const description = ref('')
 const generatedLink = ref('')
 const copied = ref(false)
 const errorMessage = ref('')
+const isSubmitting = ref(false)
+const savedLinks = ref([])
 
 const wallets = computed(() => walletStore.wallets)
 const selectedWallet = computed(() =>
   wallets.value.find(w => w.currency === selectedCurrency.value) || wallets.value[0] || null
 )
+
+const fetchLinks = async () => {
+  try {
+    const res = await apiClient.get('/business/links')
+    savedLinks.value = res.data?.data ?? []
+  } catch {
+    savedLinks.value = []
+  }
+}
 
 onMounted(async () => {
   if (!walletStore.wallets.length) {
@@ -29,6 +41,7 @@ onMounted(async () => {
   if (walletStore.activeWallet?.currency) {
     selectedCurrency.value = walletStore.activeWallet.currency
   }
+  await fetchLinks()
 })
 
 const handleAmountInput = (e) => {
@@ -37,23 +50,30 @@ const handleAmountInput = (e) => {
   e.target.value = val
 }
 
-const generateLink = () => {
+const generateLink = async () => {
   errorMessage.value = ''
   if (!linkName.value.trim()) {
     errorMessage.value = 'Please enter a payment link name.'
     return
   }
-  const slug = linkName.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const refCode = 'BLP-' + Math.random().toString(36).substring(2, 8).toUpperCase()
-  const tag = selectedWallet.value?.wallet_tag || authStore.user?.tag || '@blocpoint'
-  const params = new URLSearchParams({
-    ref: refCode,
-    to: tag,
-    currency: selectedCurrency.value,
-    ...(amount.value ? { amount: amount.value } : {}),
-    ...(description.value ? { desc: description.value.trim() } : {}),
-  })
-  generatedLink.value = `https://app.blocpoint.africa/pay/${slug || 'link'}?${params.toString()}`
+  isSubmitting.value = true
+  try {
+    const res = await apiClient.post('/business/links', {
+      currency: selectedCurrency.value,
+      title: linkName.value.trim(),
+      amount: amount.value ? Number(amount.value) : null,
+      description: description.value.trim() || null,
+    })
+    const created = res.data?.data
+    generatedLink.value = created?.url || ''
+    if (created) {
+      savedLinks.value = [created, ...savedLinks.value]
+    }
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Unable to create payment link.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 
 const copyLink = async () => {
@@ -139,10 +159,24 @@ const shareWhatsApp = () => {
 
         <button
           @click="generateLink"
-          class="w-full h-14 bg-primary text-white text-xs font-black rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest"
+          :disabled="isSubmitting"
+          class="w-full h-14 bg-primary text-white text-xs font-black rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50"
         >
-          Generate Payment Link
+          {{ isSubmitting ? 'Creating...' : 'Generate Payment Link' }}
         </button>
+      </div>
+
+      <div v-if="savedLinks.length" class="mx-2 p-5 bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-3xl space-y-3">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Your Payment Links</p>
+        <div v-for="item in savedLinks" :key="item.id" class="p-3 rounded-2xl bg-slate-100/70 dark:bg-white/5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ item.title }}</p>
+            <p class="text-[10px] text-slate-400 truncate">{{ item.currency }} {{ item.amount ? Number(item.amount).toLocaleString() : 'Open' }} · {{ item.payment_count }} paid</p>
+          </div>
+          <button @click="generatedLink = item.url; copyLink()" class="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-[10px] font-black uppercase tracking-wider shrink-0">
+            Copy
+          </button>
+        </div>
       </div>
 
       <div v-if="generatedLink" class="mx-2 p-5 bg-emerald-500/10 border border-emerald-500/20 rounded-3xl space-y-4 animate-in zoom-in-95 duration-300">

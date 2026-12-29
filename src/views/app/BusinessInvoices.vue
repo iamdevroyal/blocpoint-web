@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../../components/layout/AppShell.vue'
 import { useWalletStore } from '../../stores/wallet'
+import apiClient from '../../api/axios'
 
 const router = useRouter()
 const walletStore = useWalletStore()
@@ -17,11 +18,22 @@ const dueDate = ref(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 1
 const invoice = ref(null)
 const copied = ref(false)
 const errorMessage = ref('')
+const isSubmitting = ref(false)
+const savedInvoices = ref([])
 
 const wallets = computed(() => walletStore.wallets)
 const selectedWallet = computed(() =>
   wallets.value.find(w => w.currency === selectedCurrency.value) || wallets.value[0] || null
 )
+
+const fetchInvoices = async () => {
+  try {
+    const res = await apiClient.get('/business/invoices')
+    savedInvoices.value = res.data?.data ?? []
+  } catch {
+    savedInvoices.value = []
+  }
+}
 
 onMounted(async () => {
   if (!walletStore.wallets.length) {
@@ -30,6 +42,7 @@ onMounted(async () => {
   if (walletStore.activeWallet?.currency) {
     selectedCurrency.value = walletStore.activeWallet.currency
   }
+  await fetchInvoices()
 })
 
 const handleAmountInput = (e) => {
@@ -38,27 +51,45 @@ const handleAmountInput = (e) => {
   e.target.value = val
 }
 
-const createInvoice = () => {
+const createInvoice = async () => {
   errorMessage.value = ''
   if (!clientName.value.trim() || !itemTitle.value.trim() || !amount.value || Number(amount.value) <= 0) {
     errorMessage.value = 'Please fill in client name, description, and a valid amount.'
     return
   }
-  const invNumber = 'INV-' + Math.floor(100000 + Math.random() * 900000)
-  const tag = selectedWallet.value?.wallet_tag || '@blocpoint'
-  invoice.value = {
-    number: invNumber,
-    clientName: clientName.value.trim(),
-    clientEmail: clientEmail.value.trim(),
-    clientPhone: clientPhone.value.trim(),
-    itemTitle: itemTitle.value.trim(),
-    currency: selectedCurrency.value,
-    amount: Number(amount.value),
-    dueDate: dueDate.value,
-    walletTag: tag,
-    accountNumber: selectedWallet.value?.virtual_account_number || '',
-    bankName: selectedWallet.value?.virtual_bank_name || '',
-    payUrl: `https://app.blocpoint.africa/pay/${invNumber.toLowerCase()}?to=${encodeURIComponent(tag)}&currency=${selectedCurrency.value}&amount=${amount.value}`,
+  isSubmitting.value = true
+  try {
+    const res = await apiClient.post('/business/invoices', {
+      currency: selectedCurrency.value,
+      client_name: clientName.value.trim(),
+      client_email: clientEmail.value.trim() || null,
+      client_phone: clientPhone.value.trim() || null,
+      item_title: itemTitle.value.trim(),
+      amount: Number(amount.value),
+      due_date: dueDate.value,
+    })
+    const created = res.data?.data
+    if (created) {
+      invoice.value = {
+        number: created.invoice_number,
+        clientName: created.client_name,
+        clientEmail: created.client_email || '',
+        clientPhone: created.client_phone || '',
+        itemTitle: created.item_title,
+        currency: created.currency,
+        amount: created.amount,
+        dueDate: created.due_date,
+        walletTag: created.wallet_tag || selectedWallet.value?.wallet_tag || '@blocpoint',
+        accountNumber: created.account_number || selectedWallet.value?.virtual_account_number || '',
+        bankName: created.bank_name || selectedWallet.value?.virtual_bank_name || '',
+        payUrl: created.pay_url,
+      }
+      savedInvoices.value = [created, ...savedInvoices.value]
+    }
+  } catch (err) {
+    errorMessage.value = err?.response?.data?.message || 'Unable to generate invoice.'
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -160,10 +191,24 @@ const copyInvoice = async () => {
 
         <button
           @click="createInvoice"
-          class="w-full h-14 bg-primary text-white text-xs font-black rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest"
+          :disabled="isSubmitting"
+          class="w-full h-14 bg-primary text-white text-xs font-black rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest disabled:opacity-50"
         >
-          Generate Invoice
+          {{ isSubmitting ? 'Generating...' : 'Generate Invoice' }}
         </button>
+      </div>
+
+      <div v-if="savedInvoices.length" class="mx-2 p-5 bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-3xl space-y-3">
+        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Recent Invoices</p>
+        <div v-for="inv in savedInvoices" :key="inv.id" class="p-3 rounded-2xl bg-slate-100/70 dark:bg-white/5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-800 dark:text-white truncate">{{ inv.invoice_number }} · {{ inv.client_name }}</p>
+            <p class="text-[10px] text-slate-400 truncate">{{ inv.currency }} {{ Number(inv.amount).toLocaleString() }} · {{ inv.status.toUpperCase() }}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[9px] font-black uppercase" :class="inv.status === 'paid' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'">
+            {{ inv.status }}
+          </span>
+        </div>
       </div>
 
       <div v-if="invoice" class="mx-2 p-5 bg-white/80 dark:bg-slate-900/70 border border-primary/20 rounded-3xl space-y-4 shadow-xl">

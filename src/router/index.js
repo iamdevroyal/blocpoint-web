@@ -48,6 +48,7 @@ const routes = [
   { path: '/app/refer', component: () => import('../views/ReferEarn.vue'), meta: { requiresAuth: true } },
   { path: '/app/cards', component: () => import('../views/app/Cards.vue'), meta: { requiresAuth: true } },
   { path: '/app/remit', component: () => import('../views/app/Remit.vue'), meta: { requiresAuth: true } },
+  { path: '/pay/:reference', component: () => import('../views/app/PayCheckout.vue') },
   { path: '/app/cards/apply', component: () => import('../views/app/CardApply.vue'), meta: { requiresAuth: true } },
   { path: '/app/notifications/:id', component: () => import('../views/app/NotificationDetail.vue'), meta: { requiresAuth: true } },
 

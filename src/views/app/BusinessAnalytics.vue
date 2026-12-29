@@ -7,16 +7,20 @@ import { transactionDisplayName, transactionIcon, formatTransactionAmount } from
 
 const router = useRouter()
 const transactions = ref([])
+const analyticsData = ref(null)
 const isLoading = ref(false)
 const period = ref('30d')
 
 const fetchTxns = async () => {
   isLoading.value = true
   try {
-    const res = await apiClient.get('/transactions', { params: { per_page: 50 } })
-    const raw = res.data?.data?.data ?? res.data?.data ?? []
-    transactions.value = Array.isArray(raw) ? raw : []
+    const days = period.value === '7d' ? 7 : 30
+    const res = await apiClient.get('/transactions/analytics', { params: { days } })
+    const payload = res.data?.data
+    analyticsData.value = payload || null
+    transactions.value = Array.isArray(payload?.recent_transactions) ? payload.recent_transactions : []
   } catch {
+    analyticsData.value = null
     transactions.value = []
   } finally {
     isLoading.value = false
@@ -25,41 +29,21 @@ const fetchTxns = async () => {
 
 onMounted(fetchTxns)
 
-const totalInflow = computed(() =>
-  transactions.value
-    .filter(t => ['deposit', 'wallet_credit', 'transfer_in', 'nip_credit', 'interest_credit'].includes(t.type))
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
-)
-
-const totalOutflow = computed(() =>
-  transactions.value
-    .filter(t => !['deposit', 'wallet_credit', 'transfer_in', 'nip_credit', 'interest_credit'].includes(t.type))
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
-)
-
-const netVolume = computed(() => totalInflow.value - totalOutflow.value)
+const totalInflow = computed(() => Number(analyticsData.value?.total_inflow ?? 0))
+const totalOutflow = computed(() => Number(analyticsData.value?.total_outflow ?? 0))
+const netVolume = computed(() => Number(analyticsData.value?.net_flow ?? 0))
 
 const categoryBreakdown = computed(() => {
-  const buckets = { Transfers: 0, Deposits: 0, Bills: 0, Savings: 0 }
-  for (const t of transactions.value) {
-    const amt = Number(t.amount || 0)
-    if (['deposit', 'wallet_credit', 'transfer_in', 'nip_credit'].includes(t.type)) buckets.Deposits += amt
-    else if (['airtime', 'data', 'cable_tv', 'bill_payment'].includes(t.type)) buckets.Bills += amt
-    else if (['funding', 'round_up', 'interest_credit', 'savings_withdrawal'].includes(t.type)) buckets.Savings += amt
-    else buckets.Transfers += amt
+  const palette = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#06b6d4']
+  const list = analyticsData.value?.category_breakdown ?? []
+  if (!list.length) {
+    return [{ name: 'No Data', amount: 0, pct: 0, color: '#334155' }]
   }
-  const total = Object.values(buckets).reduce((a, b) => a + b, 0) || 1
-  const colors = {
-    Deposits: '#10b981',
-    Transfers: '#6366f1',
-    Bills: '#f59e0b',
-    Savings: '#ec4899',
-  }
-  return Object.entries(buckets).map(([name, amount]) => ({
-    name,
-    amount,
-    pct: Math.round((amount / total) * 100),
-    color: colors[name],
+  return list.slice(0, 5).map((item, idx) => ({
+    name: String(item.type || 'other').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    amount: Number(item.amount || 0),
+    pct: Number(item.percentage || 0),
+    color: palette[idx % palette.length],
   }))
 })
 
