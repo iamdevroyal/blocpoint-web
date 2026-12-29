@@ -28,6 +28,8 @@ export const useUIStore = defineStore('ui', {
     isOffline: !navigator.onLine,
     // Biometric Login flag (Enabled by default for simulation)
     biometricsEnabled: localStorage.getItem('bp_biometrics') !== 'false',
+    // Dashboard mode ('personal' | 'business')
+    dashboardMode: localStorage.getItem('bp_dashboard_mode') === 'business' ? 'business' : 'personal',
   }),
   getters: {
     isDark: (state) => state.theme === 'dark',
@@ -46,6 +48,10 @@ export const useUIStore = defineStore('ui', {
       this.theme = this.theme === 'dark' ? 'light' : 'dark'
       localStorage.setItem('bp_theme', this.theme)
       this.initTheme()
+    },
+    setDashboardMode(mode) {
+      this.dashboardMode = mode === 'business' ? 'business' : 'personal'
+      localStorage.setItem('bp_dashboard_mode', this.dashboardMode)
     },
 
     // Loading handlers

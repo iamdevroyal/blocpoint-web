@@ -7,6 +7,7 @@ import { useDashboardStore } from '../stores/dashboard'
 import { useAuthStore } from '../stores/auth'
 import { useWalletStore } from '../stores/wallet'
 import { useSavingsStore } from '../stores/savings'
+import { useUIStore } from '../stores/ui'
 import {
   transactionDisplayName,
   transactionIcon,
@@ -19,6 +20,7 @@ const dash        = useDashboardStore()
 const auth        = useAuthStore()
 const walletStore = useWalletStore()
 const savingsStore = useSavingsStore()
+const uiStore     = useUIStore()
 
 // ─── UI state ─────────────────────────────────────────────────────────────────
 
@@ -326,6 +328,8 @@ onMounted(() => {
         </div>
       </div>
 
+      <Transition name="mode-swap" mode="out-in">
+      <div v-if="uiStore.dashboardMode === 'personal'" key="personal" class="space-y-6">
       <!-- Transfer Methods -->
       <div class="space-y-3">
         <div class="flex items-center justify-between px-2">
@@ -486,11 +490,85 @@ onMounted(() => {
         </div>
       </div>
 
+      </div>
+      <div v-else key="business" class="space-y-6">
+        <!-- Business Tools -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-2">
+            <h3 class="text-[10px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-tighter">Business Suite</h3>
+            <span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-bold uppercase tracking-wider">Business Mode</span>
+          </div>
+          <div class="grid grid-cols-4 gap-3 px-1">
+            <button @click="go('/app/wallet')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+              <div class="text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Link</span>
+            </button>
+
+            <button @click="go('/app/softpos')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+              <div class="text-emerald-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4a15 15 0 0 1 15 15"/><path d="M2 9a10 10 0 0 1 10 10"/><path d="M2 14a5 5 0 0 1 5 5"/><rect x="15" y="4" width="6" height="10" rx="1.5"/></svg>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">SoftPOS</span>
+            </button>
+
+            <button @click="go('/app/transactions')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+              <div class="text-indigo-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Invoices</span>
+            </button>
+
+            <button @click="go('/app/tax')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
+              <div class="text-amber-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Analytics</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Business Overview Card -->
+        <div class="p-5 bg-white/60 dark:bg-slate-900/50 backdrop-blur-md border border-slate-200/60 dark:border-white/5 rounded-[2rem] space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 dark:text-white">Collections &amp; Settlement</h4>
+              <p class="text-[10px] text-slate-400 font-medium mt-0.5">Accept payments via payment links, SoftPOS, and invoices</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-bold">T+0</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Payment Links</p>
+              <p class="text-sm font-black text-slate-800 dark:text-white mt-1">Active</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+              <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Tax &amp; Analytics</p>
+              <p class="text-sm font-black text-slate-800 dark:text-white mt-1">Ready</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      </Transition>
+
     </div>
   </AppShell>
 </template>
 
 <style scoped>
+.mode-swap-enter-active,
+.mode-swap-leave-active {
+  transition: all 0.25s ease;
+}
+.mode-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.mode-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.5s ease;

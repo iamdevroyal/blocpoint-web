@@ -33,6 +33,30 @@ const txReference = ref('')
 // Added state for OPay Checkout UX & Pin
 const showCheckout = ref(false)
 const showPin = ref(false)
+const showStampDutyModal = ref(false)
+const showCategoryModal = ref(false)
+const selectedCategory = ref(null)
+const saveBeneficiary = ref(false)
+
+const quickAmounts = [
+  { value: '500', label: '₦500.00', free: true },
+  { value: '1000', label: '₦1,000.00', free: true },
+  { value: '2000', label: '₦2,000.00', free: true },
+  { value: '5000', label: '₦5,000.00', free: true },
+  { value: '9999', label: '₦9,999.00', free: true },
+  { value: '10000', label: '₦10,000.00', free: false },
+]
+
+const paymentCategories = [
+  { id: 'food', label: 'Food', desc: 'Payment for food and groceries.', icon: '🍜' },
+  { id: 'rent', label: 'Rent', desc: 'Rent and accommodation payment.', icon: '🏠' },
+  { id: 'school', label: 'School', desc: 'School fees and education expenses.', icon: '🎓' },
+  { id: 'salary', label: 'Salary', desc: 'Salary and wages payment.', icon: '💼' },
+  { id: 'healthcare', label: 'Healthcare', desc: 'Medical and healthcare payment.', icon: '🏥' },
+  { id: 'transport', label: 'Transport', desc: 'Fuel, ride-hailing, and travel expenses.', icon: '🚗' },
+  { id: 'utilities', label: 'Utilities', desc: 'Power, internet, and household bills.', icon: '⚡' },
+  { id: 'gift', label: 'Gift & Family', desc: 'Support and gifts to family or friends.', icon: '🎁' },
+]
 
 // Pricing & Rewards Logic
 const mockRewardsBalance = ref(150.00) // Dummy accrued rewards map 1-1 to NGN
@@ -43,6 +67,11 @@ const transferFee = computed(() => {
   return 25
 })
 
+const stampDutyFee = computed(() => {
+  const base = parseFloat(amount.value) || 0
+  return base >= 10000 ? 50 : 0
+})
+
 const rewardsOffset = computed(() => {
   if (!useRewards.value) return 0
   return Math.min(transferFee.value, mockRewardsBalance.value)
@@ -50,13 +79,22 @@ const rewardsOffset = computed(() => {
 
 const totalPayable = computed(() => {
   const base = parseFloat(amount.value) || 0
-  return base + transferFee.value - rewardsOffset.value
+  return base + transferFee.value + stampDutyFee.value - rewardsOffset.value
 })
 
 const walletBalance = computed(() => walletStore.activeWallet?.available_balance || 0)
 const flexBalance = computed(() => {
     const flex = savingsStore.overview?.breakdown?.find(v => v.product_code === 'blocflex')
     return flex ? flex.available_balance : 0
+})
+
+const activeBalance = computed(() => {
+  return paymentMethod.value === 'blocflex' ? flexBalance.value : walletBalance.value
+})
+
+const isInsufficientFund = computed(() => {
+  const base = parseFloat(amount.value) || 0
+  return base > 0 && totalPayable.value > activeBalance.value
 })
 
 const handleAccountInput = (event) => {
@@ -168,6 +206,10 @@ const processTransfer = async () => {
   errorMessage.value = ''
   isSearching.value = true
   try {
+    const narrationText = selectedCategory.value
+      ? (remark.value ? `${selectedCategory.value.label} - ${remark.value}` : selectedCategory.value.label)
+      : (remark.value || undefined)
+
     const res = await apiClient.post('/transfers/bank', {
       bank_code: selectedBank.value.code,
       bank_name: selectedBank.value.name,
@@ -175,7 +217,8 @@ const processTransfer = async () => {
       account_name: verifiedName.value,
       currency: walletStore.activeCurrency || 'NGN',
       amount: parseFloat(amount.value),
-      narration: remark.value || undefined,
+      narration: narrationText,
+      save_beneficiary: saveBeneficiary.value,
       pin: pinCode,
     })
 
@@ -293,35 +336,110 @@ const goBack = () => {
           </div>
         </div>
 
-        <!-- Amount Input -->
-        <div class="space-y-4">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block px-1">Amount to Send</label>
-          <div class="relative">
-            <span class="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-300 dark:text-white/20">₦</span>
+        <!-- Amount Input Card -->
+        <div class="p-5 bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-3xl space-y-4">
+          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Amount</label>
+          <div class="relative border-b border-slate-200 dark:border-white/10 pb-3">
+            <span class="absolute left-0 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-800 dark:text-white">₦</span>
             <input 
               v-model="amount"
               type="number" 
               inputmode="numeric"
               pattern="[0-9]*"
               placeholder="0.00" 
-              class="w-full h-20 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-[2rem] pl-14 pr-6 text-3xl font-black text-slate-800 dark:text-white focus:ring-4 focus:ring-primary/10 outline-none transition-all placeholder:text-slate-200 dark:placeholder:text-white/5"
+              class="w-full bg-transparent pl-7 text-3xl font-black text-slate-800 dark:text-white outline-none placeholder:text-slate-300 dark:placeholder:text-white/10"
               @input="handleAmountInput"
             />
           </div>
+
+          <!-- Balance, Fee & Stamp Duty -->
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <span class="font-semibold">Balance ₦{{ activeBalance.toLocaleString('en-US', { minimumFractionDigits: 0 }) }}</span>
+              <span class="font-semibold">Fee ₦{{ transferFee.toLocaleString() }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <button type="button" @click="showStampDutyModal = true" class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-semibold hover:text-primary transition-colors">
+                <span>Stamp Duty</span>
+                <span class="w-4 h-4 rounded-full border border-slate-400 dark:border-slate-500 text-[10px] flex items-center justify-center font-bold">i</span>
+              </button>
+              <span class="font-bold text-slate-800 dark:text-white">₦{{ stampDutyFee }}</span>
+            </div>
+            <p v-if="isInsufficientFund" class="text-[11px] font-bold text-rose-500 pt-0.5">Insufficient Fund</p>
+          </div>
+
+          <!-- Pre-formatted Quick Amounts -->
+          <div class="grid grid-cols-3 gap-2.5 pt-2">
+            <button
+              v-for="qa in quickAmounts"
+              :key="qa.value"
+              type="button"
+              @click="amount = qa.value"
+              class="relative py-3 px-2 rounded-2xl border text-center transition-all active:scale-95"
+              :class="amount === qa.value
+                ? 'bg-primary/10 border-primary text-primary'
+                : 'bg-slate-100/80 dark:bg-white/5 border-transparent text-slate-800 dark:text-white hover:bg-slate-200/70 dark:hover:bg-white/10'"
+            >
+              <span
+                v-if="qa.free"
+                class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[9px] font-bold leading-none shadow-sm"
+              >
+                Free
+              </span>
+              <span class="text-xs font-extrabold">{{ qa.label }}</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Remark Input -->
-        <div class="space-y-4">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block px-1">Description</label>
+        <!-- What is this payment for? -->
+        <div class="p-5 bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-3xl space-y-3">
+          <label class="text-xs font-bold text-slate-800 dark:text-white block">What is this payment for?</label>
+
+          <button
+            type="button"
+            @click="showCategoryModal = true"
+            class="w-full p-3.5 rounded-2xl bg-slate-100/80 dark:bg-white/5 flex items-center justify-between text-left active:scale-[0.99] transition-all"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-lg shrink-0 shadow-sm">
+                {{ selectedCategory ? selectedCategory.icon : '💬' }}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 dark:text-white truncate">
+                  {{ selectedCategory ? selectedCategory.label : 'Select a category' }}
+                </p>
+                <p class="text-[11px] text-slate-400 truncate">
+                  {{ selectedCategory ? selectedCategory.desc : 'Food, Rent, School, Salary...' }}
+                </p>
+              </div>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
           <input 
             v-model="remark"
             type="text" 
-            placeholder="What's this for?" 
-            class="w-full h-14 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-2xl px-5 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+            placeholder="Or type your own narration..." 
+            class="w-full h-12 bg-slate-100/80 dark:bg-white/5 rounded-2xl px-4 text-xs font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-slate-400"
           />
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Save as beneficiary</span>
+            <button
+              type="button"
+              @click="saveBeneficiary = !saveBeneficiary"
+              :class="saveBeneficiary ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-700'"
+              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200"
+            >
+              <span
+                :class="saveBeneficiary ? 'translate-x-5' : 'translate-x-0'"
+                class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200"
+              ></span>
+            </button>
+          </div>
         </div>
 
-        <button @click="showCheckout = true" :disabled="!amount || amount <= 0" class="w-full h-14 bg-primary text-white text-xs font-bold rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest mt-4 disabled:opacity-50 disabled:pointer-events-none">
+        <button @click="showCheckout = true" :disabled="!amount || amount <= 0 || isInsufficientFund" class="w-full h-14 bg-primary text-white text-xs font-bold rounded-2xl shadow-lg shadow-primary/30 active:scale-95 transition-all uppercase tracking-widest mt-2 disabled:opacity-50 disabled:pointer-events-none">
           Next
         </button>
       </div>
@@ -373,6 +491,10 @@ const goBack = () => {
                 <div class="flex justify-between items-center">
                   <span class="text-slate-500">Fee</span>
                   <span class="font-bold text-slate-800 dark:text-white">₦{{ transferFee.toLocaleString('en-US', {minimumFractionDigits: 2}) }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-500">Stamp Duty</span>
+                  <span class="font-bold text-slate-800 dark:text-white">₦{{ stampDutyFee.toLocaleString('en-US', {minimumFractionDigits: 2}) }}</span>
                 </div>
                 
                 <!-- Rewards Toggle Strip -->
@@ -476,6 +598,67 @@ const goBack = () => {
               >
                 <div class="w-10 h-10 bg-slate-100 dark:bg-white/10 rounded-xl flex items-center justify-center text-xl shrink-0">{{ bank.logo }}</div>
                 <span class="text-sm font-bold text-slate-800 dark:text-white">{{ bank.name }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+
+      <!-- Stamp Duty Notice Modal -->
+      <Transition name="fade">
+        <div v-if="showStampDutyModal" class="fixed inset-0 z-[130] flex items-center justify-center p-6">
+          <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" @click="showStampDutyModal = false"></div>
+          <div class="relative w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-white/10 space-y-4 text-center">
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Stamp Duty Notice</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              This transfer incurs a <strong class="text-slate-900 dark:text-white">₦50</strong> stamp duty charge under the recently signed Nigeria Tax effective January 01, 2026, no charge on amount below 10,000.
+            </p>
+            <div class="flex justify-end pt-1">
+              <button
+                type="button"
+                @click="showStampDutyModal = false"
+                class="px-5 py-2 text-xs font-extrabold text-primary uppercase tracking-wider hover:bg-primary/10 rounded-xl transition-colors"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+
+      <!-- What is this payment for? Category Modal -->
+      <Transition name="fade">
+        <div v-if="showCategoryModal" class="fixed inset-0 z-[130] flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" @click="showCategoryModal = false"></div>
+          <div class="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden max-h-[80vh] flex flex-col">
+            <div class="p-5 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-white">What is this payment for?</h3>
+              <button
+                type="button"
+                @click="showCategoryModal = false"
+                class="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-500"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="overflow-y-auto p-4 space-y-2.5">
+              <button
+                v-for="cat in paymentCategories"
+                :key="cat.id"
+                type="button"
+                @click="selectedCategory = cat; showCategoryModal = false"
+                class="w-full flex items-center gap-4 p-4 rounded-2xl border transition-all text-left"
+                :class="selectedCategory?.id === cat.id
+                  ? 'bg-primary/5 border-primary'
+                  : 'bg-slate-50 dark:bg-white/5 border-transparent hover:border-slate-200 dark:hover:border-white/10'"
+              >
+                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-xl shadow-sm shrink-0">
+                  {{ cat.icon }}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-extrabold text-slate-800 dark:text-white">{{ cat.label }}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">{{ cat.desc }}</p>
+                </div>
               </button>
             </div>
           </div>

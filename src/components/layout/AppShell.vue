@@ -23,6 +23,7 @@ const dash   = useDashboardStore()
 const isDark              = computed(() => ui.isDark)
 const showNotifications   = ref(false)
 const showUserDropdown    = ref(false)
+const showModePopover     = ref(false)
 const notificationRef     = ref(null)
 const userDropdownRef     = ref(null)
 
@@ -51,9 +52,9 @@ const unreadCount   = computed(() => dash.unreadCount)
 const notifications = computed(() => dash.notifications)
 
 const navItems = [
-  { name: 'Home',   path: '/app/dashboard' },
   { name: 'Wallet', path: '/app/wallet' },
   { name: 'Tax',    path: '/app/tax' },
+  { name: 'Home',   path: '/app/dashboard' },
   { name: 'Cards',  path: '/app/cards' },
   { name: 'Me',     path: '/app/settings' },
 ]
@@ -63,6 +64,21 @@ const go = (path) => {
   router.push(path)
   showNotifications.value = false
   showUserDropdown.value  = false
+  showModePopover.value   = false
+}
+
+const toggleModePopover = () => {
+  showModePopover.value   = !showModePopover.value
+  showNotifications.value = false
+  showUserDropdown.value  = false
+}
+
+const selectDashboardMode = (mode) => {
+  ui.setDashboardMode(mode)
+  showModePopover.value = false
+  if (route.path !== '/app/dashboard') {
+    router.push('/app/dashboard')
+  }
 }
 
 const toggleNotifications = () => {
@@ -293,6 +309,42 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
       <slot />
     </main>
 
+    <!-- Mode Switcher Popover (Personal / Business) -->
+    <Transition name="fade-scale">
+      <div
+        v-if="showModePopover"
+        class="fixed inset-0 z-40"
+        @click="showModePopover = false"
+      ></div>
+    </Transition>
+    <Transition name="fade-scale">
+      <div
+        v-if="showModePopover"
+        class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-full p-1.5 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 flex items-center gap-1"
+      >
+        <button
+          @click="selectDashboardMode('personal')"
+          class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all duration-300"
+          :class="ui.dashboardMode === 'personal'
+            ? 'bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Personal
+        </button>
+        <button
+          @click="selectDashboardMode('business')"
+          class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all duration-300"
+          :class="ui.dashboardMode === 'business'
+            ? 'bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          Business
+        </button>
+      </div>
+    </Transition>
+
     <!-- Detached Glassmorphic Bottom Nav -->
     <nav
       class="fixed bottom-2 inset-x-4 z-50 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl shadow-2xl shadow-slate-300/60 dark:shadow-black/50 px-2 py-1 flex items-end justify-around overflow-visible"
@@ -302,18 +354,19 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         :key="item.path"
         class="relative flex flex-1 flex-col items-center gap-0.5 py-1 rounded-xl transition-all active:scale-90"
         :class="isActive(item.path) ? 'text-primary' : 'text-slate-400 dark:text-slate-500'"
-        @click="go(item.path)"
+        @click="idx === 2 ? toggleModePopover() : go(item.path)"
       >
-        <!-- Center elevated tab (matches reference raised notch) -->
+        <!-- Center elevated tab: Switch icon + Home label -->
         <template v-if="idx === 2">
           <div class="relative -mt-6 mb-0.5 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border-t border-x border-slate-200/80 dark:border-white/10 shadow-[0_-6px_16px_-4px_rgba(15,23,42,0.08)] dark:shadow-[0_-6px_16px_-4px_rgba(0,0,0,0.45)]">
             <div
               class="w-11 h-11 rounded-xl flex items-center justify-center transition-all shadow-lg"
-              :class="isActive(item.path)
+              :class="isActive(item.path) || showModePopover
                 ? 'bg-primary text-white shadow-primary/35'
                 : 'bg-primary/90 text-white shadow-primary/25'"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              <!-- Switch / Mode icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
             </div>
           </div>
           <span class="text-[10px] font-bold tracking-tight capitalize" :class="isActive(item.path) ? 'text-primary' : 'text-slate-600 dark:text-slate-300'">{{ item.name }}</span>
@@ -322,11 +375,11 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         <!-- Standard nav items -->
         <template v-else>
           <span class="text-xl px-2 py-1 rounded-lg transition-colors" :class="isActive(item.path) ? 'bg-primary/10' : ''">
-            <template v-if="item.name === 'Home'">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            </template>
-            <template v-else-if="item.name === 'Wallet'">
+            <template v-if="item.name === 'Wallet'">
               <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+            </template>
+            <template v-else-if="item.name === 'Tax'">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
             </template>
             <template v-else-if="item.name === 'Me'">
               <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
