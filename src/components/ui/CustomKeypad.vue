@@ -11,7 +11,7 @@ const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
     <div
       v-if="keypad.visible"
       data-custom-keypad
-      class="fixed inset-x-0 bottom-0 z-[90] bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200 dark:border-white/10 shadow-[0_-12px_40px_rgba(0,0,0,0.12)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
+      class="fixed inset-x-0 bottom-0 z-[200] bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200 dark:border-white/10 shadow-[0_-12px_40px_rgba(0,0,0,0.12)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
       @mousedown.prevent
     >
       <div class="max-w-sm mx-auto space-y-2.5">

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
+import PinInput from '../components/ui/PinInput.vue'
 import { useUIStore } from '../stores/ui'
 import { useAuthStore } from '../stores/auth'
 import apiClient from '../api/axios'
@@ -19,36 +20,18 @@ const userTierLevel = computed(() => authStore.user?.tier?.level ?? authStore.us
 
 // Delete Account Modal State
 const showDeleteModal = ref(false)
-const deletePin = ref(['', '', '', ''])
-const deletePinInputs = ref([])
+const deletePin = ref('')
 const isDeleting = ref(false)
 const deleteError = ref('')
 
 const openDeleteModal = () => {
-  deletePin.value = ['', '', '', '']
+  deletePin.value = ''
   deleteError.value = ''
   showDeleteModal.value = true
 }
 
-const handleDeletePinInput = (index, event) => {
-  const char = event.target.value.slice(-1)
-  if (char && /^\d$/.test(char)) {
-    deletePin.value[index] = char
-    if (index < 3) deletePinInputs.value[index + 1]?.focus()
-  } else {
-    deletePin.value[index] = ''
-  }
-}
-
-const handleDeletePinBackspace = (index, event) => {
-  if (event.key === 'Backspace') {
-    if (!deletePin.value[index] && index > 0) deletePinInputs.value[index - 1]?.focus()
-    else deletePin.value[index] = ''
-  }
-}
-
 const confirmDeleteAccount = async () => {
-  const pinCode = deletePin.value.join('')
+  const pinCode = deletePin.value
   if (pinCode.length !== 4) {
     deleteError.value = 'Please enter your 4-digit PIN.'
     return
@@ -61,7 +44,7 @@ const confirmDeleteAccount = async () => {
     await authStore.logout()
     router.replace('/login')
   } catch (err) {
-    deletePin.value = ['', '', '', '']
+    deletePin.value = ''
     deleteError.value = err?.response?.data?.message || 'Unable to delete account. Check your PIN and try again.'
   } finally {
     isDeleting.value = false
@@ -180,22 +163,11 @@ const go = (path) => {
           </div>
 
           <div class="space-y-2">
-            <label class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Enter 4-Digit PIN to Confirm</label>
-            <div class="flex justify-center gap-3">
-              <input
-                v-for="(n, i) in 4"
-                :key="i"
-                :ref="el => { if (el) deletePinInputs[i] = el }"
-                v-model="deletePin[i]"
-                type="password"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="1"
-                class="w-12 h-12 bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-white/10 rounded-xl text-center text-lg font-black focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all"
-                @input="handleDeletePinInput(i, $event)"
-                @keydown="handleDeletePinBackspace(i, $event)"
-              />
-            </div>
+            <PinInput
+              v-model="deletePin"
+              :length="4"
+              label="Enter 4-Digit PIN to Confirm"
+            />
             <p v-if="deleteError" class="text-center text-xs font-bold text-rose-500 pt-1">{{ deleteError }}</p>
           </div>
 

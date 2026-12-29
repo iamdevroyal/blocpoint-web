@@ -248,13 +248,13 @@ watch(() => cardStore.error, (err) => {
           <!-- BVN (always required) -->
           <div class="space-y-2">
             <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">BVN</label>
-            <input v-model="kycData.bvn" type="text" maxlength="11" placeholder="11-digit BVN" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-sm font-semibold text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
+            <input v-model="kycData.bvn" type="text" inputmode="numeric" maxlength="11" placeholder="11-digit BVN" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-sm font-semibold text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
           </div>
 
           <!-- ID Number (for non-BVN types) -->
           <div v-if="kycData.id_type !== 'NIGERIAN_BVN_VERIFICATION'" class="space-y-2">
             <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">ID Number</label>
-            <input v-model="kycData.id_no" type="text" placeholder="ID number" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-sm font-semibold text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
+            <input v-model="kycData.id_no" type="text" :inputmode="kycData.id_type === 'NIGERIAN_NIN' ? 'numeric' : undefined" placeholder="ID number" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-sm font-semibold text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
           </div>
 
           <!-- Selfie Image URL -->
@@ -297,12 +297,12 @@ watch(() => cardStore.error, (err) => {
           <!-- PIN -->
           <div class="space-y-2">
             <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">4-Digit Card PIN</label>
-            <input v-model="pin" type="password" maxlength="4" pattern="\d{4}" placeholder="••••" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-2xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition tracking-[0.5em] text-center" />
+            <input v-model="pin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-2xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition tracking-[0.5em] text-center" />
           </div>
 
           <div class="space-y-2">
             <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Confirm PIN</label>
-            <input v-model="pinConfirmation" type="password" maxlength="4" pattern="\d{4}" placeholder="••••" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-2xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition tracking-[0.5em] text-center" />
+            <input v-model="pinConfirmation" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" class="w-full h-14 bg-slate-50 dark:bg-white/5 rounded-2xl px-5 text-2xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition tracking-[0.5em] text-center" />
           </div>
 
           <!-- Funding Amount -->
@@ -310,7 +310,7 @@ watch(() => cardStore.error, (err) => {
             <label class="text-[10px] font-black uppercase tracking-widest text-slate-500">Initial Funding (₦ NGN)</label>
             <div class="relative">
               <span class="absolute left-5 top-1/2 -translate-y-1/2 text-xl font-black text-slate-400">₦</span>
-              <input v-model="fundingAmount" type="number" :placeholder="`Min ₦${minFundingNgn.toLocaleString()}`" class="w-full h-16 bg-slate-50 dark:bg-white/5 rounded-2xl pl-12 pr-6 text-xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
+              <input v-model="fundingAmount" type="number" inputmode="decimal" :placeholder="`Min ₦${minFundingNgn.toLocaleString()}`" class="w-full h-16 bg-slate-50 dark:bg-white/5 rounded-2xl pl-12 pr-6 text-xl font-black text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 focus:ring-2 focus:ring-emerald-500/30 outline-none transition" />
             </div>
             <div v-if="parseFloat(fundingAmount) > 0" class="flex items-center justify-between px-2 text-[11px] font-semibold text-slate-400">
               <span>≈ ${{ convertedUsd }} USD</span>

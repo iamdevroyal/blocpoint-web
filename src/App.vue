@@ -43,9 +43,11 @@ onMounted(() => {
   const handleFocusIn = (e) => {
     const target = e.target
     if (isNumericKeypadTarget(target)) {
+      const wasNumberType = (target.getAttribute('type') || '').toLowerCase() === 'number'
+      const mode = (target.getAttribute('inputmode') || '').toLowerCase()
       if (target.type === 'number') target.type = 'text'
       target.readOnly = true
-      const allowDecimal = (target.getAttribute('inputmode') || '').toLowerCase() === 'decimal' || target.dataset.decimal === 'true'
+      const allowDecimal = mode === 'decimal' || target.dataset.decimal === 'true' || (wasNumberType && mode !== 'numeric')
       keypad.open(target, allowDecimal)
     } else if (keypad.visible && !(target instanceof Element && target.closest('[data-custom-keypad]'))) {
       keypad.close()
