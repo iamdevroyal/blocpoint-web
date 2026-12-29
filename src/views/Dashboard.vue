@@ -337,22 +337,22 @@ onMounted(() => {
         </div>
         <div class="grid grid-cols-3 gap-2 px-1">
           <button @click="go('/app/transfer/blocpoint')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
-            <div class="text-primary flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <div class="flex items-center justify-center transition-transform group-hover:scale-110">
+              <img src="/icons/3d/p2p.png" alt="To Blocpoint" class="w-9 h-9 object-contain drop-shadow-sm" />
             </div>
             <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">To Blocpoint</span>
           </button>
 
           <button @click="go('/app/transfer/bank')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
-            <div class="text-indigo-500 flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18 M3 10h18 M5 6l7-3 7 3 M4 10v11 M11 10v11 M15 10v11 M20 10v11"/></svg>
+            <div class="flex items-center justify-center transition-transform group-hover:scale-110">
+              <img src="/icons/3d/bank.png" alt="To Bank" class="w-9 h-9 object-contain drop-shadow-sm" />
             </div>
             <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">To Bank</span>
           </button>
 
           <button @click="go('/app/remit')" class="flex flex-col items-center gap-2 transition-all active:scale-95 group">
-            <div class="text-emerald-500 flex items-center justify-center transition-transform group-hover:scale-110">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+            <div class="flex items-center justify-center transition-transform group-hover:scale-110">
+              <img src="/icons/3d/remit.png" alt="Remit" class="w-9 h-9 object-contain drop-shadow-sm" />
             </div>
             <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 text-center whitespace-nowrap">Remit</span>
           </button>
@@ -371,23 +371,12 @@ onMounted(() => {
             @click="go(service.path)"
             class="flex flex-col items-center gap-2 transition-all active:scale-90 snap-start shrink-0"
           >
-            <div :class="[service.color.split(' ').find(c => c.startsWith('text-')) || 'text-primary', 'flex items-center justify-center']">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <!-- Assets (Gem) -->
-                <path v-if="service.name === 'Assets'" d="M6 3h12l4 6-10 12L2 9z M11 3 8 9l3 12 M13 3 16 9l-3 12 M2 9h20" />
-                <!-- Airtime (Zap) -->
-                <path v-if="service.name === 'Airtime'" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
-                <!-- Data (Wifi) -->
-                <path v-if="service.name === 'Data'" d="M5 13a10 10 0 0 1 14 0 M8.5 16.5a5 5 0 0 1 7 0 M2 8.82a15 15 0 0 1 20 0 M12 20h.01" />
-                <!-- TV (Tv) -->
-                <path v-if="service.name === 'TV'" d="M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z M7 21h10 M12 18v3" />
-               <!-- Loan (Dollar) -->
-                <path v-if="service.name === 'Loan'" d="M12 2v20 M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                <!-- Savings (Vault) -->
-                <path v-if="service.name === 'Savings'" d="M21 4H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z M6 10h.01 M18 10h.01 M6 14h.01 M18 14h.01" />
-                <!-- SoftPOS (Contactless) -->
-                <path v-if="service.name === 'SoftPOS'" d="M2 4a15 15 0 0 1 15 15 M2 9a10 10 0 0 1 10 10 M2 14a5 5 0 0 1 5 5 M16 4h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4 M15 2v16" />
-              </svg>
+            <div class="flex items-center justify-center">
+              <img
+                :src="`/icons/3d/${service.name.toLowerCase()}.png`"
+                :alt="service.name"
+                class="w-9 h-9 object-contain drop-shadow-sm"
+              />
             </div>
             <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center whitespace-nowrap">{{ service.name }}</span>
           </button>
@@ -469,8 +458,8 @@ onMounted(() => {
         <div class="absolute -right-10 -top-10 w-36 h-36 bg-primary/20 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none"></div>
         <div class="relative z-10 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center text-xl shrink-0">
-              🎁
+            <div class="w-11 h-11 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0">
+              <img src="/icons/3d/refer.png" alt="Refer & Earn" class="w-8 h-8 object-contain" />
             </div>
             <div class="min-w-0 space-y-0.5">
               <div class="flex items-center gap-2">
@@ -500,29 +489,29 @@ onMounted(() => {
           </div>
           <div class="grid grid-cols-4 gap-3 px-1">
             <button @click="go('/app/wallet')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
-              <div class="text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
+                <img src="/icons/3d/link.png" alt="Link" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Link</span>
             </button>
 
             <button @click="go('/app/softpos')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
-              <div class="text-emerald-500 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4a15 15 0 0 1 15 15"/><path d="M2 9a10 10 0 0 1 10 10"/><path d="M2 14a5 5 0 0 1 5 5"/><rect x="15" y="4" width="6" height="10" rx="1.5"/></svg>
+              <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
+                <img src="/icons/3d/softpos.png" alt="SoftPOS" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">SoftPOS</span>
             </button>
 
             <button @click="go('/app/transactions')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
-              <div class="text-indigo-500 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
+                <img src="/icons/3d/invoices.png" alt="Invoices" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Invoices</span>
             </button>
 
             <button @click="go('/app/tax')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/60 dark:border-white/5 active:scale-95 transition-all group">
-              <div class="text-amber-500 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <div class="flex items-center justify-center group-hover:scale-110 transition-transform">
+                <img src="/icons/3d/analytics.png" alt="Analytics" class="w-8 h-8 object-contain drop-shadow-sm" />
               </div>
               <span class="text-[10px] font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">Analytics</span>
             </button>

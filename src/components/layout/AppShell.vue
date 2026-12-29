@@ -214,10 +214,10 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         <Transition name="fade-scale">
           <div v-if="showUserDropdown" class="absolute top-12 left-0 w-44 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl p-2 z-[70] origin-top-left">
             <button @click.stop="go('/app/profile')" class="w-full flex items-center gap-3 px-3 py-2.5 text-[10px] font-bold hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors">
-              <span class="text-lg">👤</span> Profile
+              <img src="/icons/3d/profile.png" alt="Profile" class="w-5 h-5 object-contain" /> Profile
             </button>
             <button @click.stop="go('/app/settings')" class="w-full flex items-center gap-3 px-3 py-2.5 text-[10px] font-bold hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl transition-colors">
-              <span class="text-lg">⚙️</span> Settings
+              <img src="/icons/3d/settings.png" alt="Settings" class="w-5 h-5 object-contain" /> Settings
             </button>
             <div class="h-px bg-slate-100 dark:bg-white/5 my-1 mx-2"></div>
             <button @click.stop="handleLogout" class="w-full flex items-center gap-3 px-3 py-2.5 text-[10px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors">
@@ -233,27 +233,28 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
         <button
           @click="go('/app/support')"
           aria-label="Support"
-          class="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
+          class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+          <img src="/icons/3d/support.png" alt="Support" class="w-6 h-6 object-contain drop-shadow-sm" />
         </button>
 
         <!-- Theme toggle -->
         <button
           @click="ui.toggleTheme()"
-          class="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
+          aria-label="Toggle Theme"
+          class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
         >
-          <svg v-if="isDark" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-          <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <img src="/icons/3d/theme.png" alt="Theme" class="w-6 h-6 object-contain drop-shadow-sm transition-transform" :class="isDark ? 'rotate-180' : ''" />
         </button>
 
         <!-- Notifications -->
         <button
           @click="onOpenNotifications"
-          class="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 relative hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
-          :class="{ 'bg-primary/10 text-primary': showNotifications }"
+          aria-label="Notifications"
+          class="w-9 h-9 rounded-full flex items-center justify-center relative hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-90"
+          :class="{ 'bg-primary/10': showNotifications }"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <img src="/icons/3d/bell.png" alt="Notifications" class="w-6 h-6 object-contain drop-shadow-sm" />
           <!-- Unread badge -->
           <span
             v-if="unreadCount > 0"
@@ -320,7 +321,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
     <Transition name="fade-scale">
       <div
         v-if="showModePopover"
-        class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-full p-1.5 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 flex items-center gap-1"
+        class="fixed bottom-[6.25rem] left-1/2 -translate-x-1/2 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 rounded-full p-1.5 shadow-2xl shadow-slate-900/20 dark:shadow-black/60 flex items-center gap-1"
       >
         <button
           @click="selectDashboardMode('personal')"
@@ -329,7 +330,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             ? 'bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]'
             : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <img src="/icons/3d/profile.png" alt="Personal" class="w-4 h-4 object-contain" />
           Personal
         </button>
         <button
@@ -339,7 +340,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
             ? 'bg-primary text-white shadow-md shadow-primary/30 scale-[1.02]'
             : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          <img src="/icons/3d/business.png" alt="Business" class="w-4 h-4 object-contain" />
           Business
         </button>
       </div>
@@ -363,10 +364,9 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
               class="w-11 h-11 rounded-xl flex items-center justify-center transition-all shadow-lg"
               :class="isActive(item.path) || showModePopover
                 ? 'bg-primary text-white shadow-primary/35'
-                : 'bg-primary/90 text-white shadow-primary/25'"
+                : 'bg-primary/15 dark:bg-white/10 shadow-primary/15'"
             >
-              <!-- Switch / Mode icon -->
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+              <img src="/icons/3d/switch.png" alt="Switch Mode" class="w-7 h-7 object-contain drop-shadow-sm" />
             </div>
           </div>
           <span class="text-[10px] font-bold tracking-tight capitalize" :class="isActive(item.path) ? 'text-primary' : 'text-slate-600 dark:text-slate-300'">{{ item.name }}</span>
@@ -374,19 +374,12 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 
         <!-- Standard nav items -->
         <template v-else>
-          <span class="text-xl px-2 py-1 rounded-lg transition-colors" :class="isActive(item.path) ? 'bg-primary/10' : ''">
-            <template v-if="item.name === 'Wallet'">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
-            </template>
-            <template v-else-if="item.name === 'Tax'">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
-            </template>
-            <template v-else-if="item.name === 'Me'">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </template>
-            <template v-else-if="item.name === 'Cards'">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-            </template>
+          <span class="px-2 py-0.5 rounded-lg transition-colors flex items-center justify-center" :class="isActive(item.path) ? 'bg-primary/10' : ''">
+            <img
+              :src="`/icons/3d/${item.name === 'Wallet' ? 'wallet' : item.name === 'Tax' ? 'tax' : item.name === 'Cards' ? 'cards' : 'profile'}.png`"
+              :alt="item.name"
+              class="w-6 h-6 object-contain drop-shadow-sm"
+            />
           </span>
           <span class="text-[10px] font-semibold tracking-tight capitalize">{{ item.name }}</span>
         </template>
