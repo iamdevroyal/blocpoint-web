@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppShell from '../components/layout/AppShell.vue'
+import DemoNoticeBanner from '../components/ui/DemoNoticeBanner.vue'
 import { useDashboardStore } from '../stores/dashboard'
 import { useAuthStore } from '../stores/auth'
 import { useWalletStore } from '../stores/wallet'
@@ -133,6 +134,7 @@ onMounted(() => {
 <template>
   <AppShell title="Home">
     <div class="w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 overflow-x-hidden">
+      <DemoNoticeBanner />
 
       <!-- Alerts Carousel -->
       <!-- <div v-if="showAlerts" class="relative group">

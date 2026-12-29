@@ -6,6 +6,7 @@ import { useUIStore } from '../stores/ui'
 import { useAuthStore } from '../stores/auth'
 import { useKeypadStore } from '../stores/keypad'
 import { normalizePhone } from '../utils/phone'
+import DemoNoticeBanner from '../components/ui/DemoNoticeBanner.vue'
 
 const route     = useRoute()
 const router    = useRouter()
@@ -237,7 +238,11 @@ const firstError = computed(() => {
       </button>
     </header>
 
-    <main class="flex-1 flex flex-col justify-center px-6 pb-6 relative z-10 -mt-8">
+    <div class="w-full max-w-sm mx-auto px-6 sm:px-0 relative z-20 mb-4">
+      <DemoNoticeBanner />
+    </div>
+
+    <main class="flex-1 flex flex-col justify-center px-6 pb-6 relative z-10 -mt-2">
       <div class="w-full max-w-sm mx-auto">
         <!-- Step Indicator -->
         <div class="mb-6">
